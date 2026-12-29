@@ -564,7 +564,9 @@
 
 <div id="view-bulario" style="padding:16px;display:none">
   <input id="bu-busca" type="search" autocomplete="off" oninput="renderBulario()" placeholder="🔎 Nome, indicação, via, contraindicação…" style="margin-bottom:8px"/>
-  <select id="bu-especie" onchange="renderBulario()" style="margin-bottom:12px"><option value="">Todas as espécies</option><option>Equinos</option><option>Bovinos</option><option>Bubalinos</option><option>Suínos</option></select>
+  <select id="bu-especie" onchange="renderBulario()" style="margin-bottom:12px"><option value="">Todas as espécies</option><option>Equinos</option><option>Bovinos</option><option>Bubalinos</option><option>Suínos</option><option>Ovinos</option></select>
+  <select id="bu-empresa" onchange="renderBulario()" style="margin-bottom:8px"><option value="">Todos os fabricantes</option><option>BotuPharma</option><option>Ourofino</option></select>
+  <p id="bu-total" style="font-size:12px;color:var(--text-muted);margin:0 0 8px"></p>
   <div id="bu-lista" style="display:flex;flex-direction:column;gap:8px"></div>
   <button onclick="novoFarmaco()" style="width:100%;margin-top:12px">+ Nova ficha</button>
 </div>
@@ -582,6 +584,11 @@
 <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Efeitos adversos</p><textarea id="bf-adversos" style="min-height:56px;margin-bottom:10px"></textarea>
 <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Interações</p><textarea id="bf-interacoes" style="min-height:56px;margin-bottom:10px"></textarea>
 <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Carência</p><textarea id="bf-carencia" style="min-height:56px;margin-bottom:10px"></textarea>
+<p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Fabricante</p><textarea id="bf-empresa" style="min-height:44px;margin-bottom:10px"></textarea>
+<p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Receita</p><textarea id="bf-receita" style="min-height:44px;margin-bottom:10px"></textarea>
+<p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Composição</p><textarea id="bf-composicao" style="min-height:44px;margin-bottom:10px"></textarea>
+<p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Apresentação</p><textarea id="bf-apresentacao" style="min-height:44px;margin-bottom:10px"></textarea>
+<p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Farmacologia</p><textarea id="bf-farmacologia" style="min-height:44px;margin-bottom:10px"></textarea>
 <button onclick="salvarFarmaco()" style="width:100%;background:var(--fill-accent);color:var(--on-accent);border:none">Salvar ficha</button>
 </div>
 
@@ -1089,6 +1096,12 @@
     <button class="mi" onclick="irServicos()"><i>🧰</i><span><b>Serviços</b><small>Procedimentos e valores</small></span><u>›</u></button>
     <button class="mi" onclick="irEstoque()"><i>📦</i><span><b>Estoque</b><small>Produtos e compras</small></span><em id="mb-estoque"></em><u>›</u></button>
   </div>
+  <div id="bloco-sync" style="background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px">
+    <p style="font-size:14px;font-weight:700;margin:0 0 8px">🔄 Sincronização</p>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><button id="sync-auto" onclick="definirModoSync('auto')" style="flex:1">Automática</button><button id="sync-manual" onclick="definirModoSync('manual')" style="flex:1">Manual</button></div>
+    <p id="sync-info" style="font-size:12px;color:var(--text-muted);margin:0 0 10px"></p>
+    <button id="sync-agora" onclick="sincronizarAgora()" style="width:100%">🔄 Sincronizar agora</button>
+  </div>
   <div class="mg"><h3>Minha conta</h3>
     <button class="mi" onclick="abrirMeusDados()"><i>👤</i><span><b>Meus dados</b><small>CRMV, endereço e contato</small></span><u>›</u></button>
     <button class="mi" onclick="falarSuporte()"><i>💬</i><span><b>Falar com suporte</b><small>Dúvidas e sugestões</small></span><u>›</u></button>
@@ -1388,8 +1401,51 @@ async function enfileirarSync(tabela, operacao, payload){
 
 let sincronizando = false;
 let syncProgresso = {total:0, feitos:0};
-async function tentarSincronizar(){
+// Modo de envio: automático (padrão) ou manual, guardado neste aparelho.
+let modoSync = "auto";
+try{ if(localStorage.getItem("equibr_sync_modo")==="manual") modoSync = "manual"; } catch(e){}
+function definirModoSync(modo){
+  modoSync = modo;
+  try{ localStorage.setItem("equibr_sync_modo", modo); } catch(e){}
+  renderSync(); atualizarIndicadorSync();
+  if(modo==="auto") tentarSincronizar();
+}
+async function renderSync(){
+  ["auto","manual"].forEach(m=>{
+    const b = document.getElementById("sync-"+m), ativo = modoSync===m;
+    b.style.background = ativo ? "var(--fill-accent)" : "var(--surface-1)";
+    b.style.color = ativo ? "var(--on-accent)" : "var(--text-primary)";
+    b.setAttribute("aria-pressed", ativo);
+  });
+  const n = (await idbGetAll("sync_queue")).length + (await idbGetAll("fotos_pendentes")).length;
+  let ultimo = ""; try{ ultimo = localStorage.getItem("equibr_sync_ultimo")||""; } catch(e){}
+  document.getElementById("sync-info").textContent =
+    (modoSync==="auto" ? "Envia sozinho quando há internet." : "Só envia quando você tocar em Sincronizar agora.")+
+    " "+(n ? n+" alteração(ões) para enviar." : "Nada para enviar.")+
+    (ultimo ? " Última sincronização manual: "+ultimo+"." : "");
+}
+let sincronizandoManual = false;
+async function sincronizarAgora(){
+  if(sincronizandoManual) return;
+  if(!navigator.onLine){ alert("Você está offline. As alterações continuam guardadas no aparelho."); return; }
+  sincronizandoManual = true;
+  const botao = document.getElementById("sync-agora");
+  botao.disabled = true; botao.textContent = "Sincronizando…";
+  try{
+    for(let i=0; sincronizando && i<60; i++) await new Promise(r=>setTimeout(r,500));
+    const completo = await verProgressoSync(true);
+    if(completo){
+      // Também traz o que foi registrado em outros aparelhos.
+      await comTimeout(carregarDadosIniciais(), 15000);
+      try{ localStorage.setItem("equibr_sync_ultimo", new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})); } catch(e){}
+      alert("Tudo sincronizado!");
+    }
+  } catch(e){ alert("Suas alterações foram enviadas, mas não consegui atualizar os dados agora. Tente de novo com um sinal melhor."); }
+  finally{ sincronizandoManual = false; botao.disabled = false; botao.textContent = "🔄 Sincronizar agora"; renderSync(); }
+}
+async function tentarSincronizar(forcar){
   if(!navigator.onLine || sincronizando) return;
+  if(modoSync==="manual" && forcar!==true) return;
   sincronizando = true;
   let interrompido = false, enviados = 0;
   try{
@@ -1433,7 +1489,7 @@ async function tentarSincronizar(){
     atualizarIndicadorSync();
   }
   // Itens criados enquanto a fila era enviada.
-  if(!interrompido && enviados) idbGetAll("sync_queue").then(f=>{ if(f.some(i=>i.timestamp>Date.now()-15000)) tentarSincronizar(); });
+  if(!interrompido && enviados) idbGetAll("sync_queue").then(f=>{ if(f.some(i=>i.timestamp>Date.now()-15000)) tentarSincronizar(forcar); });
 }
 function atualizarIndicadorSync(){
   Promise.all([idbGetAll("sync_queue"), idbGetAll("fotos_pendentes")]).then(([fila, fotos])=>{
@@ -1449,6 +1505,11 @@ function atualizarIndicadorSync(){
       // Envio normal leva poucos segundos: só avisa se falhou ou está demorando.
       const falhas = fila.concat(fotos).filter(i=>i.erro).length;
       const atrasado = total>0 && fila.concat(fotos).some(i=>Date.now()-(i.timestamp||0)>12000);
+      if(modoSync==="manual" && total && !falhas){
+        badge.style.display = "flex"; badge.style.background = "var(--bg-accent)"; badge.style.color = "var(--text-accent)";
+        badge.textContent = "⬆️ "+total+" para enviar";
+        return;
+      }
       if(!falhas && !atrasado){ badge.style.display = "none"; if(total) setTimeout(atualizarIndicadorSync, 13000); return; }
       badge.style.display = "flex";
       badge.style.background = falhas ? "var(--bg-danger)" : "var(--bg-accent)";
@@ -1457,15 +1518,16 @@ function atualizarIndicadorSync(){
     }
   });
 }
-async function verProgressoSync(){
+// Retorna true quando não sobra nada para enviar. Com "silencioso", quem chama avisa o sucesso.
+async function verProgressoSync(silencioso){
   const fila = await idbGetAll("sync_queue"), fotos = await idbGetAll("fotos_pendentes");
-  if(!fila.length && !fotos.length){ alert("Tudo sincronizado!"); atualizarIndicadorSync(); return; }
+  if(!fila.length && !fotos.length){ if(silencioso!==true) alert("Tudo sincronizado!"); atualizarIndicadorSync(); return true; }
   if(!navigator.onLine){ alert("Você está offline. "+(fila.length+fotos.length)+" item(ns) serão enviados quando a internet voltar."); return; }
-  await tentarSincronizar();
+  await tentarSincronizar(true);
   const resta = (await idbGetAll("sync_queue")).map(i=>Object.assign({store:"sync_queue"},i))
     .concat((await idbGetAll("fotos_pendentes")).map(i=>Object.assign({store:"fotos_pendentes", tabela:"foto"},i)));
   atualizarIndicadorSync();
-  if(!resta.length){ alert("Tudo sincronizado!"); return; }
+  if(!resta.length){ if(silencioso!==true) alert("Tudo sincronizado!"); return true; }
   const falhas = resta.filter(i=>i.erro);
   if(!falhas.length){ alert(resta.length+" item(ns) ainda sendo enviados. Se o sinal estiver fraco, eles ficam guardados no aparelho."); return; }
   const texto = falhas.slice(0,5).map(i=>"- "+i.tabela+": "+i.erro).join("\n");
@@ -2015,7 +2077,117 @@ const BULARIO = [
  precaucoes:"Em infecção, associar antimicrobiano.",
  fontes:[["Bula Ourofino","https://www.ourofinosaudeanimal.com/produtos/downloads/1170"],["Azium solução (Drugs.com)","https://drugs.com/vet/azium-solution.html"]]}
 ];
-const BU_CAMPOS = [["indicacoes","Indicações"],["posologia","Posologia"],["contra","Contraindicações"],["precaucoes","Precauções"],["adversos","Efeitos adversos"],["interacoes","Interações"],["carencia","Carência"]];
+// Fichas resumidas a partir das páginas dos fabricantes (consultadas em 29/12/2026)
+(function(){
+const E=["Equinos"],B=["Bovinos"],BE=["Bovinos","Equinos"],BS=["Bovinos","Suínos"];
+const OF="Ourofino", BP="BotuPharma";
+function ficha(id){ return BULARIO.find(f=>f.id===id); }
+function add(empresa,url,id,nome,comercial,classe,especies,vias,composicao,indicacoes,posologia,carencia,extra){
+  BULARIO.push(Object.assign({id:id,empresa:empresa,nome:nome,comercial:comercial,classe:classe,especies:especies,vias:vias,composicao:composicao,indicacoes:indicacoes,posologia:posologia,carencia:carencia,
+    fontes:[[empresa+" (página do produto)",url]]},extra||{}));
+}
+const ou=(cam,...a)=>add(OF,"https://www.ourofinosaudeanimal.com/produtos/"+cam+"/",...a);
+const bp=(id,...a)=>add(BP,"https://botupharma.com/"+id+"/",id,...a);
+const NC="Não usar em equinos destinados ao consumo humano.";
+const NL="Não usar em fêmeas que produzem leite para consumo humano.";
+
+// ----- Fichas que já existiam: completadas com o produto -----
+function completa(id,dados,cam){ const f=ficha(id); Object.assign(f,dados); if(cam) f.empresa=OF; if(cam) f.fontes=[["Ourofino (página do produto)","https://www.ourofinosaudeanimal.com/produtos/"+cam+"/"]].concat(f.fontes); }
+completa("flunixina",{composicao:"Desflan: flunixina (meglumina) 50 mg/mL.",posologia:"Produtos com 50 mg/mL.\nEquinos: 1,1 mg/kg (1 mL/45 kg) por dia; problemas musculoesqueléticos por até 5 dias; na cólica, via IV.\nBovinos: 2,2 mg/kg (2 mL/45 kg) por dia, IV ou IM, até 5 dias.",carencia:"Desflan, bovinos: abate 10 dias. Não usar em bezerros para vitela. Leite: ver bula."},"bovinos/terapeuticos/desflan");
+completa("meloxicam",{composicao:"Meloxicam 20 mg/mL.",carencia:"Página atual do fabricante, bovinos: abate 15 dias; leite 5 dias. Uma bula em PDF mais antiga traz 8 e 3 dias: siga o prazo do frasco. Equinos e suínos: ver bula."},"bovinos/terapeuticos/maxicam-2");
+completa("dexametasona",{comercial:"Cortiflan",composicao:"Fosfato sódico de dexametasona 2 mg/mL.",carencia:"Cortiflan, bovinos: abate 8 dias; leite 5 dias."},"bovinos/terapeuticos/cortiflan");
+completa("penicilina",{composicao:"Por 100 mL: penicilina G procaína 10.000.000 UI, benzatina 10.000.000 UI, di-hidroestreptomicina 20 g.",posologia:"1 mL para cada 8 kg, IM profunda, com no máximo 10 mL por local.",carencia:"Bovinos: abate 38 dias; leite 18 dias."},"bovinos/terapeuticos/penfort-ppu");
+completa("detomidina",{composicao:"Cloridrato de detomidina 10 mg/mL.",carencia:"Eqdomin: sem carência para abate de equinos."},"equinos/anestesicos-sedativos/eqdomin");
+completa("cloprostenol",{composicao:"Cloprostenol 0,25 mg/mL.",posologia:"Equinos: 1 mL IM.\nBovinos: 2 mL IM.\nSuínos: 0,7 mL IM ou 0,3 a 0,5 mL na submucosa vulvar.",carencia:"Sem carência em bovinos e suínos. Não indicado para equinos destinados ao consumo humano."},"bovinos/reproducao/sincrocio");
+completa("deslorelina",{composicao:"Acetato de deslorelina 0,25 mg/mL.",carencia:"Sem carência para equinos."},"equinos/reproducao/sincrorrelin");
+completa("buserelina",{composicao:"Buserelina 0,004 mg/mL.",posologia:"Éguas: 10 mL com folículo maior que 35 mm.\nVacas e búfalas: 2,5 mL (protocolos de IATF); 5 mL no cisto folicular.",carencia:"Bovinos e bubalinos: sem carência."},"bovinos/reproducao/sincroforte");
+
+// ----- Ourofino -----
+ou("equinos/terapeuticos/maxicam-gel","maxicam-gel","Meloxicam 4,5% gel","Maxicam Gel","Anti-inflamatório não esteroidal",E,["Oral"],"Por 100 g: meloxicam 4,5 g e vitamina E 7,5 g.","Processos inflamatórios, sobretudo do aparelho locomotor de equídeos.","1 vez ao dia, conforme a graduação da seringa (seringa para 5 dias em adultos). Potros: metade.","Abate: 3 dias.");
+ou("bovinos/terapeuticos/finador","finador","Dipirona sódica 50%","Finador","Analgésico e antitérmico",BE,[],"Dipirona sódica 500 mg/mL.","Dor e febre de várias origens, incluindo cólicas, dores musculares e inflamações.","","Bovinos: abate 6 dias; leite 2 dias.");
+ou("bovinos/terapeuticos/diclofenaco-50","diclofenaco","Diclofenaco sódico 5%","Diclofenaco 50","Anti-inflamatório não esteroidal",BS,["IM"],"Diclofenaco sódico 50 mg/mL.","Dor e inflamação.","1 mg/kg (1 mL/50 kg) IM, por até 3 dias.","Bovinos: abate 6 dias; leite 8 dias.");
+ou("equinos/terapeuticos/pareun","amicacina","Amicacina","Pareun","Antibiótico (aminoglicosídeo)",E,["IM"],"Amicacina base 337,5 mg/mL.","Infecções bacterianas por agentes sensíveis em equinos.","Adultos: 15 mg/kg (2 mL/45 kg).\nPotros: 21 mg/kg (2,8 mL/45 kg).\nDose única, podendo seguir por até 7 dias.",NC);
+ou("bovinos/terapeuticos/resolutor","marbofloxacina","Marbofloxacina 20%","Resolutor","Antibiótico (fluoroquinolona)",BS,["SC","IM"],"Marbofloxacina 200 mg/mL.","Infecções bacterianas por agentes sensíveis.","8 mg/kg (1 mL/25 kg), dose única. Bovinos SC; suínos IM.","Bovinos: abate 5 dias; leite 56 horas.");
+ou("bovinos/terapeuticos/lactofur","ceftiofur-100","Ceftiofur 10%","Lactofur","Antibiótico (cefalosporina)",BS,["IM"],"Ceftiofur (cloridrato) 100 mg/mL.","Infecções bacterianas por agentes sensíveis.","Bovinos: 3,3 mg/kg (1 mL/30 kg) em dose única, ou 1 mg/kg (1 mL/100 kg) por até 3 dias.","Bovinos com 1 mg/kg por até 3 dias: sem carência para abate. Demais situações: ver bula.");
+ou("bovinos/terapeuticos/tulaxx","tulatromicina","Tulatromicina 10%","Tulaxx","Antibiótico (macrolídeo)",BS,["SC"],"Tulatromicina 100 mg/mL.","Infecções sistêmicas e pulmonares.","Bovinos: 2,5 mg/kg (1 mL/40 kg) SC, dose única, máximo 7,5 mL por local.\nSuínos: ver bula.","Bovinos: abate 25 dias. "+NL);
+ou("bovinos/terapeuticos/corta-curso","doxiciclina","Doxiciclina + benzetimida","Corta Curso","Antibiótico + antidiarreico",B,["IM"],"Por 100 mL: doxiciclina (hiclato) 4 g e cloridrato de benzetimida 0,0165 g.","Enfermidades por Escherichia coli e Fusobacterium necrophorum.","1 mL/10 kg IM; repetir em 24 h se preciso, por no máximo 3 dias.","Abate: 17 dias. "+NL);
+ou("bovinos/terapeuticos/enfrent","imidocarb","Dipropionato de imidocarb 12%","Enfrent","Babesicida e anaplasmicida",B,["SC"],"Dipropionato de imidocarb 120 mg/mL.","Tratamento e prevenção da tristeza parasitária bovina.","A dose muda conforme o parasita: ver bula.","Abate: 220 dias; leite 10 dias.");
+ou("bovinos/terapeuticos/ciprolac","ciprolac","Ciprofloxacina intramamária (lactação)","Ciprolac","Antibiótico intramamário",B,["Intramamária"],"Ciprofloxacina 100 mg por seringa de 10 g.","Mastite em vacas em lactação.","1 seringa por quarto afetado a cada 24 h, por 3 dias.","Abate: 9 dias; leite 60 horas.");
+ou("bovinos/terapeuticos/ciprolac-vaca-seca","ciprolac-seca","Ciprofloxacina intramamária (vaca seca)","Ciprolac Vaca Seca","Antibiótico intramamário",B,["Intramamária"],"Ciprofloxacina 400 mg por seringa de 10 g.","Prevenção e tratamento de mastite no período seco.","1 seringa em cada quarto após a última ordenha.","Abate: 50 dias; leite 68 dias.");
+ou("bovinos/anticoccidianos/isocox","toltrazuril","Toltrazuril 5%","Isocox","Anticoccidiano",["Suínos","Bovinos","Ovinos"],["Oral"],"Toltrazuril 50 mg/mL.","Coccidiose.","Leitões: 20 mg/kg. Bovinos e ovinos: ver bula.","Bovinos: abate 63 dias. "+NL);
+ou("equinos/endoparasiticidas/moxi-duo","moxi-duo","Moxidectina + praziquantel","Moxi Duo","Antiparasitário",E,["Oral"],"Por seringa de 9,6 g: moxidectina 0,24 g, praziquantel 1,49 g, vitamina E 0,6 g.","Parasitas internos de equinos.","1,6 g/100 kg; a seringa trata 600 kg.",NC);
+ou("equinos/endoparasiticidas/aba-gel-composto","aba-composto","Abamectina + praziquantel","Aba Gel Composto","Antiparasitário",E,["Oral"],"Abamectina, praziquantel e vitamina E em gel.","Nematódeos gastrintestinais e outros parasitas internos de equinos.","1,6 g/100 kg (abamectina 200 µg/kg + praziquantel 2,5 mg/kg).","Abate: 21 dias.");
+ou("equinos/endoparasiticidas/iver-gel-composto","iver-composto","Ivermectina + praziquantel gel","Iver Gel Composto","Antiparasitário",E,["Oral"],"Por seringa de 9,6 g: ivermectina 0,12 g, praziquantel 1,5 g, vitamina E 0,6 g.","Parasitas internos de equinos.","1,6 g/100 kg, dose única; a seringa trata 600 kg.",NC);
+ou("bovinos/endectocidas/iver-of","iver-inj-1","Ivermectina 1% injetável","Iver OF","Endectocida",B,["SC"],"Ivermectina 10 mg/mL.","Parasitas internos e externos de bovinos.","200 µg/kg (1 mL/50 kg) SC.","Abate: 19 dias. "+NL);
+ou("bovinos/endectocidas/master-lp","iver-inj-4","Ivermectina 4% (longa ação)","Master LP","Endectocida",B,["SC"],"Ivermectina 40 mg/mL.","Parasitas internos e externos de bovinos.","SC, de preferência na tábua do pescoço. Dose: ver bula.","Abate: 37 dias. "+NL);
+ou("bovinos/endectocidas/produce","abamectina","Abamectina 1% injetável","Produce","Endectocida",B,["SC"],"Abamectina 10 mg/mL.","Nematódeos gastrintestinais e pulmonares, berne, sarna; auxilia em bicheira e carrapato.","200 µg/kg (1 mL/50 kg) SC.","Abate: 32 dias. "+NL);
+ou("bovinos/endectocidas/evol","evol","Ivermectina + sulfóxido de albendazol","Evol","Endectocida",B,["SC"],"Por 100 mL: ivermectina 0,8 g e sulfóxido de albendazol 10 g.","Parasitas de bovinos.","1 mL/40 kg SC; agitar antes.","Abate: 22 dias. "+NL);
+ou("bovinos/endectocidas/fluatac-duo","fluatac","Fluazuron + abamectina","Fluatac Duo","Endectocida",B,[],"Por 100 mL: fluazuron 3 g e abamectina 0,5 g.","Carrapato, mosca-dos-chifres e berne.","","Abate: 60 dias. "+NL);
+ou("bovinos/ectoparasiticidas/nexlaner","fluralaner","Fluralaner 2,5% pour on","NexLaner","Ectoparasiticida",B,["Pour on"],"Fluralaner 25 mg/mL.","Carrapato, mosca-dos-chifres, berne e miíases.","2,5 mg/kg (1 mL/10 kg) na linha dorsal.","Abate: 24 dias. "+NL);
+ou("bovinos/ectoparasiticidas/superhion","superhion","Fipronil + fluazuron","Superhion","Ectoparasiticida",B,["Pour on"],"Por 100 mL: fipronil 1 g e fluazuron 3 g.","Carrapato, mosca-dos-chifres, berne e miíases.","1 mL/10 kg na linha dorsal; evitar com previsão de chuva.","Abate: 149 dias. "+NL);
+ou("bovinos/ectoparasiticidas/colosso-pour-on","colosso-pour-on","Cipermetrina + clorpirifós pour on","Colosso Pour On","Ectoparasiticida",B,["Pour on"],"Por 100 mL: cipermetrina 5 g e clorpirifós 7 g.","Berne, carrapato e mosca-dos-chifres.","10 mL/100 kg na linha dorsal, no máximo 50 mL.","Abate: 69 dias. Leite: ver bula.");
+ou("bovinos/ectoparasiticidas/cypermil-pour-on","cypermil","Cipermetrina 5% pour on","Cypermil Pour On","Mosquicida",B,["Pour on"],"Cipermetrina 50 mg/mL.","Mosca-dos-chifres.","1 mL/10 kg na linha dorsal.","Abate: 24 dias; leite 78 horas.");
+ou("bovinos/ectoparasiticidas/colosso-fc30","colosso-fc30","Clorpirifós + cipermetrina + fention","Colosso FC30","Ectoparasiticida",B,["Pulverização","Imersão"],"Por 100 mL: clorpirifós 30 g, cipermetrina 15 g, fention 15 g.","Carrapato, mosca-dos-chifres e berne.","Diluição conforme a bula.","Pulverização: abate 24 dias.",{contra:"Fêmeas que produzem leite para consumo humano."});
+ou("bovinos/ectoparasiticidas/colosso-pulverizacao-bovinos","colosso-pulv","Clorpirifós + cipermetrina","Colosso Pulverização","Ectoparasiticida",B,["Pulverização"],"Por 100 mL: clorpirifós 25 g e cipermetrina 15 g.","Berne, carrapato e mosca-dos-chifres.","Diluir 1:800 e pulverizar o animal contido.","Abate: 24 dias. Leite: ver bula.",{contra:"Fêmeas que produzem leite para consumo humano."});
+ou("bovinos/ectoparasiticidas/nokalt","amitraz","Amitraz 12,5%","Nokalt","Carrapaticida",B,["Pulverização"],"Amitraz 125 mg/mL.","Carrapato dos bovinos.","Pulverização conforme a tabela da bula.","Abate: 15 dias; leite 5 dias.");
+ou("bovinos/ectoparasiticidas/lepecid-br-spray","lepecid","Lepecid BR Spray","Lepecid","Mata-bicheiras",B,["Tópica"],"","Auxiliar no controle de miíases (bicheiras).","Agitar e aplicar na ferida e ao redor.","Abate: 33 dias; leite 12 horas.");
+ou("bovinos/reproducao/sincrodiol","benzoato-estradiol","Benzoato de estradiol","Sincrodiol","Estrógeno",["Bovinos","Bubalinos","Equinos"],["IM"],"Benzoato de estradiol 1 mg/mL.","Indução de cio, anestro e protocolos reprodutivos.","Bovinos e bubalinos: 2 mL na colocação do implante; 1 a 2 mL, 1 a 2 dias após a retirada.\nEquinos: ver bula.","Sem carência.");
+ou("bovinos/reproducao/sincrocp","cipionato-estradiol","Cipionato de estradiol","SincroCP","Estrógeno",B,["IM"],"Cipionato de estradiol 1 mg/mL.","Sincronização de cio e IATF.","1 mL (1 mg) por animal, a critério do veterinário.","Sem carência.");
+ou("bovinos/reproducao/sincrogest","p4-implante","Progesterona (implante intravaginal)","Sincrogest","Progestágeno",B,["Intravaginal"],"Progesterona 1 g por dispositivo.","Controle do ciclo estral e cistos ovarianos.","Inserir com aplicador; em geral 9 dias.","Sem carência.");
+ou("bovinos/reproducao/sincrogest-injetavel","p4-150","Progesterona 150 mg/mL","Sincrogest Injetável","Progestágeno",B,["IM profunda"],"Progesterona 150 mg/mL.","Protocolos reprodutivos.","1 mL (150 mg), dose única.","Sem carência.");
+ou("bovinos/reproducao/sincro-ecg","ecg","Gonadotrofina coriônica equina (eCG)","Sincro eCG","Gonadotrofina",B,[],"eCG 6.000 UI liofilizada + diluente.","Crescimento folicular em IATF e TE em tempo fixo.","Dose conforme o protocolo da bula.","Sem carência.");
+ou("bovinos/fortificantes-suplementos/calcio-reforcado","calcio","Cálcio + magnésio + fósforo","Cálcio Reforçado","Suplemento mineral injetável",["Bovinos","Equinos","Ovinos"],["IV lenta","SC"],"Por 100 mL: gluconato de cálcio 20 g, cloreto de magnésio 1,8 g, hipofosfito de sódio 3,1 g, dextrose 10 g.","Deficiências de cálcio, fósforo e magnésio.","Bovinos e equinos acima de 2 anos: 100 a 250 mL IV lenta.\nOvinos acima de 1 ano: 50 a 100 mL IV lenta.","Sem carência.");
+ou("bovinos/fortificantes-suplementos/fortemil","fortemil","Vitaminas, aminoácidos e minerais (soro)","Fortemil","Fortificante",["Bovinos","Equinos","Suínos"],["Ver bula"],"Vitaminas do complexo B, aminoácidos e minerais.","Deficiências nutricionais.","Aplicar com equipo, conforme peso e espécie na bula.","");
+ou("bovinos/suplementos/fosbion-b12","butafosfan","Butafosfan + vitamina B12","FosBion B12","Suplemento injetável",B,[],"Por 100 mL: butafosfan 10 g e cianocobalamina 5 mg.","Carência de fósforo e vitamina B12.","1 vez ao dia por 3 a 5 dias; dose por categoria na bula.","");
+ou("bovinos/suplementos/hidrat-up","hidrat-up","Hidratante oral","Hidrat Up","Suplemento eletrolítico",["Bovinos","Equinos","Suínos","Ovinos"],["Oral"],"Sachê de 100 g com eletrólitos e betaína.","Reposição de eletrólitos.","1 sachê em 2 L de água; usar em até 4 horas.","");
+ou("bovinos/terapeuticos/boostin","bst","Somatotropina bovina (rBST)","Boostin","Hormônio",B,[],"500 mg por seringa de 2 g.","Aumento da produção de leite em vacas em lactação.","Ver bula.","Sem carência para abate e leite.");
+
+// ----- BotuPharma: medicamentos -----
+const P4C="Reaplicar até 120 dias de prenhez quando usada para manter a gestação.";
+bp("17-beta","17β-estradiol","17 Beta","Hormônio (estrógeno)",E,["IM profunda"],"17β-estradiol 10 mg/mL.","Indução de sinais de estro; preparo de receptoras em anestro ou transição.","1 a 2 mL (10 a 20 mg).\nProtocolo de receptora: 1 mL/dia em D-3, D-2 e D-1; P4-300 ou Altrengest no D0 e no dia da TE (D3 a D7).","",{apresentacao:"Frasco-ampola de 50 mL."});
+bp("altrengest","Altrenogest injetável","Altrengest","Progestágeno",E,["IM profunda"],"Altrenogest 60 mg/mL.","Preparo de receptoras acíclicas e manutenção da gestação.","5 mL (300 mg) a cada 7 dias.","",{apresentacao:"Frasco-ampola de 50 mL.",precaucoes:P4C});
+bp("p4-300","Progesterona de longa ação","P4-300","Progestágeno",E,["IM profunda"],"Progesterona 300 mg/mL.","Preparo de receptoras acíclicas e manutenção da gestação.","5 mL (1.500 mg) a cada 7 dias ou 10 mL (3.000 mg) a cada 14 dias.","",{apresentacao:"Frasco-ampola de 100 mL.",precaucoes:P4C});
+bp("strelin","Acetato de histrelina","Strelin","Análogo de GnRH",E,["IM"],"Histrelina 250 µg/mL.","Indução e sincronização da ovulação.","1 mL (250 µg), dose única, com folículo de 33 mm ou mais. No início e no fim da estação pode-se usar 2 mL.","",{apresentacao:"Frasco-ampola de 10 mL."});
+bp("firovet-pasta-oral","Firocoxibe 1% pasta","Firovet","Anti-inflamatório não esteroidal (COX-2)",E,["Oral"],"Firocoxibe 1 g por 100 g.","Inflamação, dor e febre em equinos.","0,1 mg/kg (1 g de pasta/100 kg) a cada 24 h.","",{apresentacao:"Seringa de 35 g."});
+bp("reset","Cloridrato de ioimbina 1%","Reset","Antagonista alfa-2 (reversor de sedação)",E,["IV"],"Ioimbina 10 mg/mL.","Reversão da sedação por xilazina e/ou detomidina.","0,1 mg/kg (1 mL/100 kg) IV, dose única.","Não usar em animais destinados à produção de alimentos.",{apresentacao:"Frasco-ampola de 50 mL.",contra:"Hipersensibilidade; histórico de epilepsia ou doença cardíaca, hepática ou renal."});
+bp("sedacombo","Xilazina 10% + detomidina 0,2%","Sedacombo","Sedativo (alfa-2 agonistas)",E,["IV"],"Xilazina 100 mg e detomidina 2 mg por mL.","Sedação de equinos.","0,4 mL/100 kg IV (xilazina 0,4 mg/kg + detomidina 0,008 mg/kg). Sedação de 30 a 90 minutos.","",{apresentacao:"Frasco-ampola de 50 mL.",receita:"Receita veterinária com retenção."});
+bp("aglycan","Glicosaminoglicano polissulfatado (PSGAG)","Aglycan","Condroprotetor",E,["IM"],"PSGAG 100 mg/mL.","Doença articular degenerativa ou não infecciosa com claudicação.","5 mL (500 mg) IM a cada 4 dias, total de 7 aplicações. Não misturar com outros produtos.","",{apresentacao:"7 frascos-ampola de 5 mL.",contra:"Hipersensibilidade ao PSGAG. Não substitui o tratamento de infecção, a cirurgia ou a imobilização quando indicadas."});
+bp("pro-joint","Hialuronato de sódio","Pro-Joint","Condroprotetor intra-articular",E,["Intra-articular"],"Hialuronato de sódio 10 mg/mL.","Doença articular não infecciosa.","2 mL (20 mg), dose única.","",{apresentacao:"Seringa de vidro de 2 mL.",contra:"Hipersensibilidade; articulação infectada ou muito inflamada; infecção de pele no local."});
+
+// ----- BotuPharma: suplementos -----
+const sup=(id,nome,comp,ind,pos,apres,esp)=>bp(id,nome,"BotuPharma","Suplemento",esp||E,["Oral"],comp,ind,pos,"",{apresentacao:apres});
+sup("pre-racing","Pré-Racing","BCAA, HMB, maltodextrina e creatina.","Energia e músculo antes de esforço intenso.","Treino: 19 g/dia. Competição: 38 g antes da prova.","Seringa de 38 g.");
+sup("eletrorace","Eletrorace","Eletrólitos tamponados.","Repor eletrólitos perdidos no suor.","1 seringa (50 g) após o exercício, com água à vontade.","Seringa de 50 g.");
+sup("pos-racing","Pós-Racing","BCAA, HMB, vitamina E, selênio e resveratrol.","Recuperação após prova.","1 seringa (40 g) após o exercício.","Seringa de 40 g.");
+sup("pro-speed","Pro Speed","Gama-orizanol, L-glutamina e L-lisina.","Massa muscular e desempenho.","Líquido, a partir de 2 anos: 35 a 70 mL/dia. Menores de 2 anos: 15 mL/100 kg/dia. Pó: copo dosador de 35 g, ver rótulo.","Líquido 2,1 L; pó 2,1, 5 e 12 kg.");
+sup("mega-power-creatine","Mega Power Creatine","Creatina, L-glutamina, MOS e FOS.","Desempenho e massa muscular.","120 g/dia por 14 dias; depois 40 g/dia.","500 g, 1 kg e 2,5 kg.");
+sup("100-pura-creatina","100% Pura Creatina","Creatina monoidratada.","Treinamento intenso e competição.","120 g/dia por 14 dias; depois 40 g/dia.","500 g, 1 kg e 2,5 kg.");
+sup("marathon","Marathon","BCAA, L-arginina, gama-orizanol, MSM e magnésio.","Resistência e foco.","A partir de 2 anos: 35 a 70 mL/dia. Menores: 15 mL/100 kg/dia.","2,1 L.");
+sup("casco","Casco","Biotina, zinco e selênio.","Casco, pelo e crina.","Potros e pôneis: 5 mL/dia. Até 500 kg: 10 mL. Acima: 15 mL.","1 L.");
+sup("revitalize","Revitalize","Vitamina C, L-glutamina e maltodextrina.","Vigor e imunidade.","Ver rótulo.","1,5 L.",["Equinos","Suínos"]);
+sup("red-up","Red Up","Ferro, ácido fólico e vitamina B12.","Suporte à formação de hemácias.","Equídeos adultos: 20 mL/dia. Potros neonatos: 10 mL. Potros e pôneis: 15 mL. Suínos: 5 mL; leitões: 1 mL.","1 L e 1,5 L.",["Equinos","Suínos"]);
+sup("stomex","Stomex","Aloe vera, betaglucanas, colágeno e magnésio.","Proteção gástrica.","Adultos: 1 bisnaga a cada 12 h; manutenção 1/dia. Potros: metade.","Seringa de 43 g.");
+sup("entrin-potro","Entrin Potro","FOS, MOS, L-glutamina e aluminossilicato.","Saúde intestinal do potro.","1 bisnaga a cada 12 h; manutenção 1/dia.","Seringa de 34 g.");
+sup("entrin-horse","Entrin Horse","FOS, MOS, L-glutamina e aluminossilicato.","Saúde intestinal.","Adultos: 1 bisnaga a cada 12 h; manutenção 1/dia. Potros: metade.","Seringa de 43 g.");
+sup("artroplus","Artroplus","Condroitina, glicosamina e enxofre.","Suporte articular a partir do desmame.","Adultos: 30 g/dia por 2 meses; potros 15 g. Depois, metade.","500 g.");
+sup("artroplus-premium","Artroplus Premium","Ácido hialurônico, colágeno tipo II, cúrcuma, yucca, condroitina e glicosamina.","Suporte articular.","Adultos: 20 g/dia por 2 a 3 meses; potros 10 g. Depois, metade.","500 g.");
+sup("mioprox","Mioprox","Vitamina E, selênio, vitamina B1 e ácido fólico.","Antioxidante muscular.","Adultos: 20 mL/dia. Potros e pôneis: 10 mL.","1 L.");
+sup("laczin","Laczin","Enzima lactase.","Digestão da lactose em potros.","Potros: 2,5 a 5 g antes da mamada.","15 seringas de 35 g.");
+sup("neonato","Neonato","L-glutamina, vitamina A e ácido fólico.","Recém-nascidos.","1 seringa 6 h após a primeira mamada e outra 24 h depois. Debilitados: 1/dia por 7 dias.","Seringa de 43 g.");
+sup("potros","Potros","BCAA, L-lisina, L-glutamina e betaglucanas.","Crescimento.","Até 6 meses: 30 g/dia; 6-12: 60 g; 12-18: 90 g; 18-24: 120 g; 24-30: 150 g.","3 kg e 10 kg.");
+sup("reprodutora","Reprodutora","Arginina, ômega 3 e cromo.","Matrizes e doadoras.","50 mL 1 vez ou 25 mL 2 vezes ao dia.","1,5 L.");
+sup("reprodutora-plus","Reprodutora Plus","Carnitina, arginina e ômega 3.","Éguas em programa reprodutivo, sobretudo idosas.","50 mL 1 vez ou 25 mL 2 vezes ao dia.","1,5 L.");
+sup("garanhao","Garanhão","L-carnitina, vitamina E e zinco.","Garanhões em estação de monta.","25 a 50 mL 1 vez ou 12,5 a 25 mL 2 vezes ao dia.","1,5 L.");
+sup("garanhao-plus","Garanhão Plus","L-carnitina e ômega 3 em dose elevada.","Qualidade seminal.","50 mL 1 vez ao dia.","1,5 L.");
+
+// ----- BotuPharma: insumos de reprodução -----
+[["botucrio","BotuCrio","Diluente para congelação de sêmen",E],["botusemen","BotuSêmen","Diluente de sêmen",E],["botusemen-gold","BotuSêmen Gold","Diluente de sêmen",E],["botusemen-special","BotuSêmen Special","Diluente de sêmen",E],["botusemen-kz","BotuSêmen KZ","Diluente de sêmen",E],["botuturbo","BotuTurbo","Meio para sêmen equino",E],
+ ["botuembryo","BotuEmbryo","Meio para embriões",E],["botuembryo-up","BotuEmbryo UP","Meio para embriões",E],["botuflush-et","BotuFlush ET","Meio de lavado para embriões",E],["botuvitri","BotuVitri","Vitrificação de embriões",E],["botuoocyte","BotuOocyte","Meio para oócitos",E],["botuflush-opu","BotuFlush OPU","Meio de lavado para aspiração folicular",E],
+ ["botubov","BotuBov","Insumo para sêmen de ruminantes",B],["botuia","BotuIA","Transporte de sêmen / IA",E],["sperm-filter","Sperm Filter","Laboratório de sêmen",E],["red-cushion","Red Cushion","Centrifugação de sêmen",E],["botuvital","BotuVital","Laboratório de sêmen",E],["equipure","Equipure","Laboratório de sêmen",E]
+].forEach(x=>bp(x[0],x[1],"BotuPharma","Insumo de reprodução",x[3],[],"",x[2]+".","Seguir as instruções do fabricante.",""));
+})();
+const BU_CAMPOS = [["empresa","Fabricante"],["receita","Receita"],["composicao","Composição"],["apresentacao","Apresentação"],["indicacoes","Indicações"],["contra","Contraindicações"],["posologia","Doses"],["precaucoes","Precauções"],["adversos","Efeitos adversos"],["carencia","Carência"],["interacoes","Interações medicamentosas"],["farmacologia","Farmacologia"]];
+const BU_SECOES = [["Sobre",["empresa","receita","composicao"]],["Apresentações e concentrações",["apresentacao"]],["Indicações e contraindicações",["indicacoes","contra"]],["Administração e doses",["especies","vias","posologia","carencia","precaucoes","adversos"]],["Interações medicamentosas",["interacoes"]],["Farmacologia",["farmacologia"]]];
 const bularioUsuario = [];
 function todosFarmacos(){
   return BULARIO.concat(bularioUsuario.map(r=>Object.assign({especies:[],vias:[],fontes:[]}, r.dados, {id:r.id, meu:true})))
@@ -2025,6 +2197,8 @@ function buscarFarmacos(texto, especie){
   const termos = normalizar(texto).split(/\s+/).filter(Boolean);
   return todosFarmacos().filter(f=>{
     if(especie && (f.especies||[]).indexOf(especie)===-1) return false;
+    const emp = (document.getElementById("bu-empresa")||{}).value;
+    if(emp && estado.telaAtualBulario && f.empresa!==emp) return false;
     const tudo = normalizar([f.nome,f.comercial,f.classe,(f.especies||[]).join(" "),(f.vias||[]).join(" ")].concat(BU_CAMPOS.map(c=>f[c[0]])).join(" "));
     return termos.every(t=>tudo.indexOf(t)>-1);
   }).sort((a,b)=>noNome(b)-noNome(a)); // quem casa pelo nome vem primeiro
@@ -2032,14 +2206,25 @@ function buscarFarmacos(texto, especie){
 }
 function irBulario(){ estado.pilha = ["dashboard"]; setView("bulario"); }
 function renderBulario(){
+  estado.telaAtualBulario = true;
   const lista = buscarFarmacos(document.getElementById("bu-busca").value, document.getElementById("bu-especie").value);
+  estado.telaAtualBulario = false;
+  document.getElementById("bu-total").textContent = lista.length+" ficha(s)";
   document.getElementById("bu-lista").innerHTML = lista.map(f=>
-    cartao("abrirFarmaco('"+f.id+"')", f.nome+(f.meu?" · minha ficha":""), [f.comercial,f.classe,(f.vias||[]).join(", ")].filter(Boolean).join(" · "))).join("")
+    cartao("abrirFarmaco('"+f.id+"')", f.nome+(f.meu?" · minha ficha":""), [f.comercial===f.empresa?"":f.comercial,f.empresa,f.classe].filter(Boolean).join(" · "))).join("")
     || '<p style="font-size:13px;color:var(--text-muted)">Nada encontrado. Você pode criar a ficha abaixo.</p>';
 }
 function fichaHTML(f){
-  const bloco = (t,v)=>'<div style="margin-bottom:10px"><p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:0 0 2px;text-transform:uppercase">'+t+'</p><p style="font-size:13px;line-height:1.5;margin:0;white-space:pre-line">'+(v?esc(v):'<i style="color:var(--text-muted)">Não confirmado. Consulte a bula.</i>')+'</p></div>';
-  return bloco("Espécies",(f.especies||[]).join(", "))+bloco("Vias",(f.vias||[]).join(", "))+BU_CAMPOS.map(c=>bloco(c[1],f[c[0]])).join("");
+  const nomes = Object.fromEntries(BU_CAMPOS.concat([["especies","Espécies"],["vias","Vias"]]));
+  const sempre = ["contra","posologia","carencia"];
+  return BU_SECOES.map(sec=>{
+    const itens = sec[1].map(k=>{
+      let v = Array.isArray(f[k]) ? f[k].join(", ") : f[k];
+      if(!v && sempre.indexOf(k)===-1) return "";
+      return '<p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:8px 0 2px;text-transform:uppercase">'+nomes[k]+'</p><p style="font-size:13px;line-height:1.5;margin:0;white-space:pre-line">'+(v?esc(v):'<i style="color:var(--text-muted)">Não informado na fonte. Consulte a bula.</i>')+'</p>';
+    }).join("");
+    return itens ? '<div style="border-top:1px solid var(--border);padding:10px 0"><p style="font-size:14px;font-weight:700;margin:0;color:var(--fill-accent)">'+sec[0]+'</p>'+itens+'</div>' : "";
+  }).join("");
 }
 function abrirFarmaco(id){ estado.farmaco = id; setView("farmaco"); }
 function renderFarmaco(){
@@ -2048,8 +2233,8 @@ function renderFarmaco(){
   if(!f){ el.innerHTML = '<p style="font-size:13px">Ficha não encontrada.</p>'; return; }
   el.innerHTML = '<div style="background:var(--surface-1);border-radius:14px;padding:14px">'+
     '<p style="font-size:17px;font-weight:700;margin:0">'+esc(f.nome)+'</p>'+
-    '<p style="font-size:12px;color:var(--text-muted);margin:2px 0 12px">'+esc([f.comercial,f.classe].filter(Boolean).join(" · "))+'</p>'+fichaHTML(f)+
-    ((f.fontes||[]).length ? '<p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:0 0 2px">FONTES (consultadas em 29/12/2026)</p>'+f.fontes.map(x=>'<p style="font-size:12px;margin:0"><a href="'+x[1]+'" target="_blank" rel="noopener">'+esc(x[0])+'</a></p>').join("") : '')+
+    '<p style="font-size:12px;color:var(--text-muted);margin:2px 0 12px">'+esc([f.comercial===f.empresa?"":f.comercial,f.classe].filter(Boolean).join(" · "))+'</p>'+fichaHTML(f)+
+    ((f.fontes||[]).length ? '<p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:0 0 2px">REFERÊNCIAS (consultadas em 29/12/2026)</p>'+f.fontes.map(x=>'<p style="font-size:12px;margin:0"><a href="'+x[1]+'" target="_blank" rel="noopener">'+esc(x[0])+'</a></p>').join("") : '')+
     '</div><p style="font-size:11px;color:var(--text-muted);margin:10px 2px">Resumo de apoio. Confirme dose, carência e exigência de receita na bula do produto em uso.</p>'+
     (f.meu ? '<button onclick="editarFarmaco(\''+f.id+'\')" style="width:100%;margin-bottom:8px">Editar minha ficha</button><button onclick="excluirFarmaco(\''+f.id+'\')" style="width:100%">Excluir</button>'
            : '<button onclick="editarFarmaco(\''+f.id+'\')" style="width:100%">Copiar e completar em uma ficha minha</button>');
@@ -2164,6 +2349,7 @@ function falarSuporte(){
 }
 function selo(id, v){ document.getElementById(id).textContent = v ? v : ""; }
 function renderMenu(){
+  renderSync();
   document.getElementById("menu-nome").textContent = veterinario.nome || "EquiBR";
   document.getElementById("menu-busca").value = ""; filtrarMenu("");
   const hoje = dataHojeBR();
@@ -4778,7 +4964,7 @@ async function anexarFotoAnimal(input){
   reader.readAsDataURL(file);
   input.value = "";
 
-  if(navigator.onLine){
+  if(navigator.onLine && modoSync==="auto"){
     try{
       const caminho = animalId+"/"+Date.now()+"-"+file.name;
       const { error: erroUpload } = await supabaseClient.storage.from("fotos-animais").upload(caminho, file, { upsert:true });
@@ -5722,6 +5908,8 @@ async function carregarPerfilUsuario(userId){
   }
 }
 async function sair(){
+  const naoEnviados = (await idbGetAll("sync_queue")).length + (await idbGetAll("fotos_pendentes")).length;
+  if(naoEnviados && !confirm("Há "+naoEnviados+" alteração(ões) ainda não enviada(s). O ideal é sincronizar antes. Sair mesmo assim?")) return;
   try{ await supabaseClient.auth.signOut(); } catch(e){}
   Object.keys(localStorage).filter(k=>k.startsWith("sb-") && k.indexOf("auth-token")>-1).forEach(k=>localStorage.removeItem(k));
   await idbClear("profiles"); // sem isso, o app reabria logado depois de "Sair"
