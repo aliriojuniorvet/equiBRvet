@@ -1388,6 +1388,8 @@
 const SUPABASE_URL = "https://izcmptwztwjuerptgkws.supabase.co";
 // Link de pagamento do Stripe em modo PRODUÇÃO.
 const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/7sY28t9Sf9EQebL7zM3ZK01";
+// Quem já assinou alguma vez não ganha outro teste grátis.
+const STRIPE_PAYMENT_LINK_SEM_TESTE = "https://buy.stripe.com/8x29AV8Ob5oA7Nn9HU3ZK02";
 // Link do portal de autoatendimento do Stripe (Dashboard > Configurações > Portal do cliente).
 // Preencha com o link gerado lá para habilitar o botão "Gerenciar assinatura".
 const STRIPE_PORTAL_LINK = "https://billing.stripe.com/p/login/8x200ld4r5oA3x707k3ZK00";
@@ -5513,7 +5515,7 @@ async function salvarMeusDados(){
     document.getElementById("meus-dados-aviso").style.display = "block";
     return;
   }
-  veterinario = {nome, email, telefone, crmv, endereco, bairro, cidade, uf};
+  veterinario = Object.assign({}, veterinario, {nome, email, telefone, crmv, endereco, bairro, cidade, uf});
   if(usuarioAtualId){
     await offlineUpdate("profiles", usuarioAtualId, {
       nome:nome, email:email, telefone:telefone, crmv:crmv, endereco:endereco, bairro:bairro, cidade:cidade, uf:uf
@@ -6201,7 +6203,7 @@ async function carregarPerfilUsuario(userId){
     if(data){
       veterinario.nome = data.nome||""; veterinario.email = data.email||""; veterinario.crmv = data.crmv||""; veterinario.endereco = data.endereco||"";
       veterinario.telefone = data.telefone||""; veterinario.bairro = data.bairro||""; veterinario.cidade = data.cidade||""; veterinario.uf = data.uf||"";
-      veterinario.plano = data.plano||"cortesia"; veterinario.planoValidade = data.plano_validade||null;
+      veterinario.plano = data.plano||"cortesia"; veterinario.planoValidade = data.plano_validade||null; veterinario.jaAssinou = !!data.stripe_subscription_id;
       if(idbDB){ await idbClear("profiles"); await idbPut("profiles", data); }
     }
   } catch(e){
@@ -6217,7 +6219,7 @@ async function carregarPerfilUsuario(userId){
       if(cache){
         veterinario.nome = cache.nome||""; veterinario.email = cache.email||""; veterinario.crmv = cache.crmv||""; veterinario.endereco = cache.endereco||"";
         veterinario.telefone = cache.telefone||""; veterinario.bairro = cache.bairro||""; veterinario.cidade = cache.cidade||""; veterinario.uf = cache.uf||"";
-        veterinario.plano = cache.plano||"cortesia"; veterinario.planoValidade = cache.plano_validade||null;
+        veterinario.plano = cache.plano||"cortesia"; veterinario.planoValidade = cache.plano_validade||null; veterinario.jaAssinou = !!cache.stripe_subscription_id;
       }
     }
   }
@@ -6671,7 +6673,7 @@ function resetSincHormonalUI(){
 }
 function abrirAssinatura(){
   if(!usuarioAtualId){ alert("Faça login primeiro."); return; }
-  const url = STRIPE_PAYMENT_LINK + "?client_reference_id=" + encodeURIComponent(usuarioAtualId) + "&prefilled_email=" + encodeURIComponent(veterinario.email||"");
+  const url = (veterinario.jaAssinou ? STRIPE_PAYMENT_LINK_SEM_TESTE : STRIPE_PAYMENT_LINK) + "?client_reference_id=" + encodeURIComponent(usuarioAtualId) + "&prefilled_email=" + encodeURIComponent(veterinario.email||"");
   window.open(url, "_blank");
 }
 function abrirGerenciarAssinatura(){
@@ -6768,7 +6770,7 @@ async function restaurarSessaoOffline(){
   veterinario.crmv = perfil.crmv||""; veterinario.endereco = perfil.endereco||"";
   veterinario.telefone = perfil.telefone||""; veterinario.bairro = perfil.bairro||"";
   veterinario.cidade = perfil.cidade||""; veterinario.uf = perfil.uf||"";
-  veterinario.plano = perfil.plano||"cortesia"; veterinario.planoValidade = perfil.plano_validade||null;
+  veterinario.plano = perfil.plano||"cortesia"; veterinario.planoValidade = perfil.plano_validade||null; veterinario.jaAssinou = !!perfil.stripe_subscription_id;
   appCarregadoPara = perfil.id;
   somenteAparelho = true;
   try{ await carregarDadosIniciais(); } catch(e){ console.error("Erro ao carregar dados offline:", e); }
