@@ -563,11 +563,13 @@
 </div>
 
 <div id="view-bulario" style="padding:16px;display:none">
-  <input id="bu-busca" type="search" autocomplete="off" oninput="renderBulario()" placeholder="🔎 Nome, indicação, via, contraindicação…" style="margin-bottom:8px"/>
-  <select id="bu-especie" onchange="renderBulario()" style="margin-bottom:12px"><option value="">Todas as espécies</option><option>Equinos</option><option>Bovinos</option><option>Bubalinos</option><option>Suínos</option><option>Ovinos</option></select>
-  <select id="bu-empresa" onchange="renderBulario()" style="margin-bottom:8px"><option value="">Todos os fabricantes</option><option>BotuPharma</option><option>Ourofino</option></select>
+  <input id="bu-busca" type="search" autocomplete="off" oninput="filtrarBulario()" placeholder="🔎 Nome, indicação, via, contraindicação…" style="margin-bottom:8px"/>
+  <select id="bu-especie" onchange="filtrarBulario()" style="margin-bottom:8px"><option value="">Todas as espécies</option><option>Equinos</option><option>Bovinos</option><option>Bubalinos</option><option>Ovinos</option><option>Caprinos</option><option>Asininos e muares</option><option>Suínos</option></select>
+  <select id="bu-classe" onchange="filtrarBulario()" style="margin-bottom:8px"><option value="">Todas as classes</option></select>
+  <select id="bu-empresa" onchange="filtrarBulario()" style="margin-bottom:8px"><option value="">Todos os fabricantes</option></select>
   <p id="bu-total" style="font-size:12px;color:var(--text-muted);margin:0 0 8px"></p>
   <div id="bu-lista" style="display:flex;flex-direction:column;gap:8px"></div>
+  <button id="bu-mais" onclick="maisBulario()" style="width:100%;margin-top:8px;display:none">Mostrar mais</button>
   <button onclick="novoFarmaco()" style="width:100%;margin-top:12px">+ Nova ficha</button>
 </div>
 <div id="view-farmaco" style="padding:16px;display:none"></div>
@@ -1400,6 +1402,14 @@ async function enfileirarSync(tabela, operacao, payload){
 }
 
 let sincronizando = false;
+let sessaoExpirada = false, uidReentrada = null;
+// Sem login o servidor não recebe nada: avisa e leva à tela de entrada, sem apagar o que está no aparelho.
+function pedirNovoLogin(){
+  if(!confirm("Seu login expirou neste aparelho, por isso as alterações estão pendentes.\n\nEntre de novo com a MESMA conta para enviá-las. Nada será apagado.")) return;
+  uidReentrada = usuarioAtualId;
+  appCarregadoPara = null;
+  abrirLogin("entrar");
+}
 let syncProgresso = {total:0, feitos:0};
 // Modo de envio: automático (padrão) ou manual, guardado neste aparelho.
 let modoSync = "auto";
@@ -1433,6 +1443,8 @@ async function sincronizarAgora(){
   botao.disabled = true; botao.textContent = "Sincronizando…";
   try{
     for(let i=0; sincronizando && i<60; i++) await new Promise(r=>setTimeout(r,500));
+    await tentarSincronizar(true); // confere o login antes de buscar dados do servidor
+    if(sessaoExpirada){ pedirNovoLogin(); return; }
     const completo = await verProgressoSync(true);
     if(completo){
       // Também traz o que foi registrado em outros aparelhos.
@@ -1451,7 +1463,12 @@ async function tentarSincronizar(forcar){
   try{
     // Sem sessão válida o servidor ignora as alterações: melhor esperar.
     const sessao = await comTimeout(supabaseClient.auth.getSession(), 10000);
-    if(!sessao.data.session) return;
+    if(!sessao.data.session){
+      // Falha de rede ao renovar não é login expirado.
+      sessaoExpirada = !!usuarioAtualId && !(sessao.error && sessao.error.name==="AuthRetryableFetchError");
+      return;
+    }
+    sessaoExpirada = false;
     await processarFotosPendentes();
     const fila = await idbGetAll("sync_queue");
     fila.sort((a,b)=>a.timestamp-b.timestamp);
@@ -1496,6 +1513,11 @@ function atualizarIndicadorSync(){
     const badge = document.getElementById("indicador-sync");
     if(!badge) return;
     const total = fila.length + fotos.length;
+    if(sessaoExpirada && navigator.onLine){
+      badge.style.display = "flex"; badge.style.background = "var(--bg-danger)"; badge.style.color = "var(--text-danger)";
+      badge.textContent = "🔑 Entrar de novo"+(total ? (" · "+total+" pendente(s)") : "");
+      return;
+    }
     if(!navigator.onLine){
       badge.style.display = "flex";
       badge.style.background = "var(--bg-danger)";
@@ -1524,6 +1546,7 @@ async function verProgressoSync(silencioso){
   if(!fila.length && !fotos.length){ if(silencioso!==true) alert("Tudo sincronizado!"); atualizarIndicadorSync(); return true; }
   if(!navigator.onLine){ alert("Você está offline. "+(fila.length+fotos.length)+" item(ns) serão enviados quando a internet voltar."); return; }
   await tentarSincronizar(true);
+  if(sessaoExpirada){ atualizarIndicadorSync(); pedirNovoLogin(); return; }
   const resta = (await idbGetAll("sync_queue")).map(i=>Object.assign({store:"sync_queue"},i))
     .concat((await idbGetAll("fotos_pendentes")).map(i=>Object.assign({store:"fotos_pendentes", tabela:"foto"},i)));
   atualizarIndicadorSync();
@@ -2189,39 +2212,104 @@ sup("garanhao-plus","Garanhão Plus","L-carnitina e ômega 3 em dose elevada.","
 const BU_CAMPOS = [["empresa","Fabricante"],["receita","Receita"],["composicao","Composição"],["apresentacao","Apresentação"],["indicacoes","Indicações"],["contra","Contraindicações"],["posologia","Doses"],["precaucoes","Precauções"],["adversos","Efeitos adversos"],["carencia","Carência"],["interacoes","Interações medicamentosas"],["farmacologia","Farmacologia"]];
 const BU_SECOES = [["Sobre",["empresa","receita","composicao"]],["Apresentações e concentrações",["apresentacao"]],["Indicações e contraindicações",["indicacoes","contra"]],["Administração e doses",["especies","vias","posologia","carencia","precaucoes","adversos"]],["Interações medicamentosas",["interacoes"]],["Farmacologia",["farmacologia"]]];
 const bularioUsuario = [];
-function todosFarmacos(){
-  return BULARIO.concat(bularioUsuario.map(r=>Object.assign({especies:[],vias:[],fontes:[]}, r.dados, {id:r.id, meu:true})))
-    .sort((a,b)=>String(a.nome).localeCompare(b.nome,"pt-BR"));
+// Produtos do registro oficial do MAPA (arquivo separado, carregado quando o bulário é usado)
+const PAINEL_MAPA = "https://mapa-indicadores.agricultura.gov.br/publico/extensions/";
+let bularioMapa = [], cargaMapa = null, erroMapa = false, buLimite = 60;
+function carregarBularioMapa(){
+  if(!cargaMapa) cargaMapa = fetch("bulario-mapa.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(linhas=>{
+    bularioMapa = linhas.map(l=>{
+      const bio = l[0].indexOf("/")>-1; // biológicos têm número de licença no formato 0.000/aaaa
+      return {id:"mapa-"+l[0].replace(/[^A-Za-z0-9-]/g,"_"), oficial:true, nome:l[1], comercial:l[6], empresa:l[2], classe:l[3], especies:l[4], vias:l[5],
+        composicao:l[6]+(l[7]?"\nForma: "+l[7]:""), indicacoes:l[8], posologia:l[9], carencia:l[10], contra:l[11], precaucoes:l[12], apresentacao:l[13],
+        receita:l[14]?"Produto de controle especial.":"",
+        fontes:[["MAPA, registro "+l[0], PAINEL_MAPA+(bio?"Produtos_Biologicos/Produtos_Biologicos.html":"Produtos_Farmaceuticos/Produtos_Farmaceuticos.html")]].concat(l[15]||[])};
+    });
+    erroMapa = false;
+  }).catch(()=>{ cargaMapa = null; erroMapa = true; });
+  return cargaMapa;
 }
-function buscarFarmacos(texto, especie){
-  const termos = normalizar(texto).split(/\s+/).filter(Boolean);
-  return todosFarmacos().filter(f=>{
+function todosFarmacos(){
+  const meus = bularioUsuario.map(r=>Object.assign({especies:[],vias:[],fontes:[]}, r.dados, {id:r.id, meu:true}));
+  return BULARIO.concat(meus, bularioMapa);
+}
+function buscarFarmacos(texto, especie, filtros){
+  const termos = normalizar(texto).split(/\s+/).filter(Boolean), fil = filtros||{};
+  const achados = todosFarmacos().filter(f=>{
     if(especie && (f.especies||[]).indexOf(especie)===-1) return false;
-    const emp = (document.getElementById("bu-empresa")||{}).value;
-    if(emp && estado.telaAtualBulario && f.empresa!==emp) return false;
-    const tudo = normalizar([f.nome,f.comercial,f.classe,(f.especies||[]).join(" "),(f.vias||[]).join(" ")].concat(BU_CAMPOS.map(c=>f[c[0]])).join(" "));
-    return termos.every(t=>tudo.indexOf(t)>-1);
-  }).sort((a,b)=>noNome(b)-noNome(a)); // quem casa pelo nome vem primeiro
-  function noNome(f){ const n = normalizar(f.nome+" "+(f.comercial||"")); return termos.length && termos.every(t=>n.indexOf(t)>-1) ? 1 : 0; }
+    if(fil.empresa && f.empresa!==fil.empresa) return false;
+    if(fil.classe && categoriaDe(f)!==fil.classe) return false;
+    if(!termos.length) return true;
+    if(!f._busca) f._busca = normalizar([f.nome,f.comercial,f.classe,categoriaDe(f),(f.especies||[]).join(" "),(f.vias||[]).join(" ")].concat(BU_CAMPOS.map(c=>f[c[0]])).join(" "));
+    return termos.every(t=>f._busca.indexOf(t)>-1);
+  });
+  // quem casa pelo nome vem primeiro; depois as fichas completas, depois o registro do MAPA
+  const peso = new Map(achados.map(f=>{ const n = normalizar(f.nome+" "+(f.comercial||"")); return [f, (termos.length && termos.every(t=>n.indexOf(t)>-1) ? 2 : 0) + (f.oficial ? 0 : 1)]; }));
+  return achados.sort((a,b)=>peso.get(b)-peso.get(a) || String(a.nome).localeCompare(b.nome,"pt-BR"));
+}
+// Classificação do bulário: usa a classe registrada e os princípios ativos
+const CATEGORIAS = ["Antibióticos","Antifúngicos","Anti-inflamatórios não esteroidais (AINEs)","Anti-inflamatórios esteroidais (corticoides)","Analgésicos e antitérmicos","Anestésicos e sedativos","Antiparasitários","Hormônios e anabolizantes","Vacinas","Soros e biológicos","Vitaminas, minerais e suplementos","Soluções e hidratação","Gastrointestinais","Respiratórios","Meios para sêmen e embriões","Articulares e condroprotetores","Linimentos e tópicos","Antissépticos e desinfetantes","Outros"];
+function categoriaDe(f){
+  if(f._cat) return f._cat;
+  const c = normalizar(f.classe||""), t = normalizar([f.nome,f.comercial,f.composicao].join(" "));
+  const C = re=>re.test(c), T = re=>re.test(t);
+  let g;
+  if(C(/vacina/)) g="Vacinas";
+  else if(C(/soro\b|imunomod|imunoglob|probiot|biofarm|celular/)) g="Soros e biológicos";
+  else if(C(/septic|desinfet/)) g="Antissépticos e desinfetantes";
+  else if(C(/parasit|ectocid|endecto|carrapat|coccid|pesticida/)) g="Antiparasitários";
+  else if(T(/tetraciclin|doxiciclin|penicilin|estreptomicin|gentamicin|neomicin|floxacin|ceftiofur|cefquinom|cefapirin|cefalexin|cefacetril|cefoperazon|cefalonio|amoxicilin|ampicilin|cloxacilin|tilosin|tilmicosin|tulatromicin|gamitromicin|tildipirosin|eritromicin|espiramicin|florfenicol|trimetopri|sulfa(dia|dox|met|nil|tia|clor|guan|mera|dimi|piri)|lincomicin|kanamicin|canamicin|apramicin|colistin|metronidazol|rifamicin|rifaximin|tiamulin|bacitracin|novobiocin|amicacin/)) g="Antibióticos";
+  else if(T(/cetoconazol|miconazol|clotrimazol|itraconazol|fluconazol|griseofulvin|terbinafin|nistatin/)) g="Antifúngicos";
+  else if(C(/microb|biotic|bacteri|mastit/)) g="Antibióticos";
+  else if(T(/dexameta|prednis|flumetas|triancinolon|betametas|hidrocortis|isoflupredon/)) g="Anti-inflamatórios esteroidais (corticoides)";
+  else if(T(/flunix|meloxicam|cetoprofen|ketoprofen|fenilbutazon|diclofenac|firocoxib|tolfenamic|carprofen|vedaprofen|suxibuzon|cetorolac/)) g="Anti-inflamatórios não esteroidais (AINEs)";
+  else if(T(/dipiron|butorfanol|tramadol|morfina/)) g="Analgésicos e antitérmicos";
+  else if(T(/xilazin|detomidin|acepromazin|romifidin|midazolam|diazepam|cetamin|ketamin|tiletamin|isofluran/) || C(/anest|sedat|tranquil|neurol/)) g="Anestésicos e sedativos";
+  else if(T(/diminazen|diazoaminodibenzimidin|imidocarb|permetrin|cipermetrin|diazinon|diclorvos|citronela|albendazol|ivermectin/)) g="Antiparasitários";
+  else if(T(/botu(?!pharma)|sperm filter|red cushion|equipure/) && !C(/vitamin|suplement/)) g="Meios para sêmen e embriões";
+  else if(C(/hormon|anaboliz|prostaglandin|gnrh|estrogen|progest|gonadotrof/) || T(/ocitocin|oxitocin|ergometrin|cabergolin|cloprostenol|dinoprost|deslorelin|buserelin|histrelin|estradiol|progesteron|altrenogest/)) g="Hormônios e anabolizantes";
+  else if(T(/condroitin|glucosamin|hialuron|pentosan|clodronat|tiludr/) && !T(/lacril/)) g="Articulares e condroprotetores";
+  else if(T(/salicilato de metila|canfora|dimetilsulfoxid/)) g="Linimentos e tópicos";
+  else if(T(/omeprazol|ranitidin|membutona|dimetilsiloxano|simeticon|rumin|rumivet|purgante|gastro/)) g="Gastrointestinais";
+  else if(T(/clenbuterol|ambroxol|bromexina|acetilcisteina|pulmo|mucomucil/)) g="Respiratórios";
+  else if(C(/analges|pireti/)) g="Analgésicos e antitérmicos";
+  else if(C(/inflamat/)) g="Anti-inflamatórios não esteroidais (AINEs)";
+  else if(C(/hidrat/) || T(/bicarbonato de sodi|ringer|glicose 50|solucao fisiologica/)) g="Soluções e hidratação";
+  else if(C(/vitamin|mineral|suplement/) || T(/vitamina|calcio|ferro|colina|metionin|cobalto|cobre|glicos|butafosfan|potenay|zinco, cloreto/)) g="Vitaminas, minerais e suplementos";
+  else g="Outros";
+  return f._cat = g;
 }
 function irBulario(){ estado.pilha = ["dashboard"]; setView("bulario"); }
-function renderBulario(){
-  estado.telaAtualBulario = true;
-  const lista = buscarFarmacos(document.getElementById("bu-busca").value, document.getElementById("bu-especie").value);
-  estado.telaAtualBulario = false;
-  document.getElementById("bu-total").textContent = lista.length+" ficha(s)";
-  document.getElementById("bu-lista").innerHTML = lista.map(f=>
-    cartao("abrirFarmaco('"+f.id+"')", f.nome+(f.meu?" · minha ficha":""), [f.comercial===f.empresa?"":f.comercial,f.empresa,f.classe].filter(Boolean).join(" · "))).join("")
-    || '<p style="font-size:13px;color:var(--text-muted)">Nada encontrado. Você pode criar a ficha abaixo.</p>';
+function preencherFiltrosBulario(){
+  const todos = todosFarmacos();
+  const emp = document.getElementById("bu-empresa"), atualE = emp.value;
+  const empresas = [...new Set(todos.map(f=>f.empresa).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  emp.innerHTML = '<option value="">Todos os fabricantes</option>'+empresas.map(o=>"<option>"+esc(o)+"</option>").join("");
+  emp.value = empresas.indexOf(atualE)>-1 ? atualE : "";
+  const cla = document.getElementById("bu-classe"), atualC = cla.value, qtd = {};
+  todos.forEach(f=>{ const g = categoriaDe(f); qtd[g] = (qtd[g]||0)+1; });
+  cla.innerHTML = '<option value="">Todas as classes</option>'+CATEGORIAS.filter(g=>qtd[g]).map(g=>'<option value="'+g+'">'+g+' ('+qtd[g]+')</option>').join("");
+  cla.value = qtd[atualC] ? atualC : "";
 }
+function filtrarBulario(){ buLimite = 60; renderBulario(); }
+function maisBulario(){ buLimite += 60; renderBulario(); }
+function renderBulario(){
+  if(!bularioMapa.length && !erroMapa) carregarBularioMapa().then(()=>{ if(document.getElementById("view-bulario").style.display!=="none"){ preencherFiltrosBulario(); renderBulario(); } });
+  if(document.getElementById("bu-empresa").options.length<2) preencherFiltrosBulario();
+  const v = id=>document.getElementById(id).value;
+  const lista = buscarFarmacos(v("bu-busca"), v("bu-especie"), {empresa:v("bu-empresa"), classe:v("bu-classe")});
+  document.getElementById("bu-total").textContent = lista.length+" ficha(s)"+(bularioMapa.length ? "" : erroMapa ? " · lista do MAPA ainda não baixada, abra uma vez com internet" : " · carregando lista do MAPA…");
+  document.getElementById("bu-lista").innerHTML = lista.slice(0,buLimite).map(f=>
+    cartao("abrirFarmaco('"+f.id+"')", f.nome+(f.meu?" · minha ficha":""), [f.comercial===f.empresa?"":resumo(f.comercial),f.empresa,categoriaDe(f)].filter(Boolean).join(" · "))).join("")
+    || '<p style="font-size:13px;color:var(--text-muted)">Nada encontrado. Você pode criar a ficha abaixo.</p>';
+  document.getElementById("bu-mais").style.display = lista.length>buLimite ? "" : "none";
+}
+function resumo(t){ t = String(t||""); return t.length>60 ? t.slice(0,60)+"…" : t; }
 function fichaHTML(f){
   const nomes = Object.fromEntries(BU_CAMPOS.concat([["especies","Espécies"],["vias","Vias"]]));
-  const sempre = ["contra","posologia","carencia"];
   return BU_SECOES.map(sec=>{
     const itens = sec[1].map(k=>{
       let v = Array.isArray(f[k]) ? f[k].join(", ") : f[k];
-      if(!v && sempre.indexOf(k)===-1) return "";
-      return '<p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:8px 0 2px;text-transform:uppercase">'+nomes[k]+'</p><p style="font-size:13px;line-height:1.5;margin:0;white-space:pre-line">'+(v?esc(v):'<i style="color:var(--text-muted)">Não informado na fonte. Consulte a bula.</i>')+'</p>';
+      return '<p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:8px 0 2px;text-transform:uppercase">'+(f.oficial && k==="posologia" ? "Modo de usar e doses (registro)" : nomes[k])+'</p><p style="font-size:13px;line-height:1.5;margin:0;white-space:pre-line">'+(v?esc(v):'<i style="color:var(--text-muted)">Verificar na bula do fabricante</i>')+'</p>';
     }).join("");
     return itens ? '<div style="border-top:1px solid var(--border);padding:10px 0"><p style="font-size:14px;font-weight:700;margin:0;color:var(--fill-accent)">'+sec[0]+'</p>'+itens+'</div>' : "";
   }).join("");
@@ -2233,9 +2321,9 @@ function renderFarmaco(){
   if(!f){ el.innerHTML = '<p style="font-size:13px">Ficha não encontrada.</p>'; return; }
   el.innerHTML = '<div style="background:var(--surface-1);border-radius:14px;padding:14px">'+
     '<p style="font-size:17px;font-weight:700;margin:0">'+esc(f.nome)+'</p>'+
-    '<p style="font-size:12px;color:var(--text-muted);margin:2px 0 12px">'+esc([f.comercial===f.empresa?"":f.comercial,f.classe].filter(Boolean).join(" · "))+'</p>'+fichaHTML(f)+
+    '<p style="font-size:12px;color:var(--text-muted);margin:2px 0 12px">'+esc([f.comercial===f.empresa?"":f.comercial,categoriaDe(f),normalizar(f.classe||"")===normalizar(categoriaDe(f))?"":f.classe].filter(Boolean).join(" · "))+'</p>'+fichaHTML(f)+
     ((f.fontes||[]).length ? '<p style="font-size:11px;font-weight:700;color:var(--text-muted);margin:0 0 2px">REFERÊNCIAS (consultadas em 29/12/2026)</p>'+f.fontes.map(x=>'<p style="font-size:12px;margin:0"><a href="'+x[1]+'" target="_blank" rel="noopener">'+esc(x[0])+'</a></p>').join("") : '')+
-    '</div><p style="font-size:11px;color:var(--text-muted);margin:10px 2px">Resumo de apoio. Confirme dose, carência e exigência de receita na bula do produto em uso.</p>'+
+    '</div><p style="font-size:11px;color:var(--text-muted);margin:10px 2px">'+(f.oficial?"Texto do registro no MAPA.":"Resumo de apoio.")+' Confirme dose, carência e exigência de receita na bula do produto em uso.</p>'+
     (f.meu ? '<button onclick="editarFarmaco(\''+f.id+'\')" style="width:100%;margin-bottom:8px">Editar minha ficha</button><button onclick="excluirFarmaco(\''+f.id+'\')" style="width:100%">Excluir</button>'
            : '<button onclick="editarFarmaco(\''+f.id+'\')" style="width:100%">Copiar e completar em uma ficha minha</button>');
 }
@@ -2274,8 +2362,9 @@ function buscarBularioMed(texto){
   const cont = document.getElementById("med-bu-lista");
   document.getElementById("med-bu-ficha").innerHTML = "";
   if(!texto.trim()){ cont.innerHTML = ""; return; }
+  if(!bularioMapa.length && !erroMapa) carregarBularioMapa().then(()=>{ const campo = document.getElementById("med-bu-busca"); if(campo.value) buscarBularioMed(campo.value); });
   cont.innerHTML = buscarFarmacos(texto, "").slice(0,6).map(f=>
-    cartao("usarFarmaco('"+f.id+"')", f.nome, [f.comercial,(f.vias||[]).join(", ")].filter(Boolean).join(" · "))).join("")
+    cartao("usarFarmaco('"+f.id+"')", f.nome, [resumo(f.comercial),f.oficial?f.empresa:"",(f.vias||[]).join(", ")].filter(Boolean).join(" · "))).join("")
     || '<p style="font-size:12px;color:var(--text-muted)">Nada encontrado no bulário.</p>';
 }
 function usarFarmaco(id){
@@ -5909,8 +5998,8 @@ async function carregarPerfilUsuario(userId){
 }
 async function sair(){
   const naoEnviados = (await idbGetAll("sync_queue")).length + (await idbGetAll("fotos_pendentes")).length;
-  if(naoEnviados && !confirm("Há "+naoEnviados+" alteração(ões) ainda não enviada(s). O ideal é sincronizar antes. Sair mesmo assim?")) return;
-  try{ await supabaseClient.auth.signOut(); } catch(e){}
+  if(naoEnviados && !confirm("ATENÇÃO: há "+naoEnviados+" alteração(ões) não enviada(s). Se sair agora elas serão APAGADAS. Sair mesmo assim?")) return;
+  try{ await supabaseClient.auth.signOut({scope:"local"}); } catch(e){} // não derruba o login dos outros aparelhos
   Object.keys(localStorage).filter(k=>k.startsWith("sb-") && k.indexOf("auth-token")>-1).forEach(k=>localStorage.removeItem(k));
   await idbClear("profiles"); // sem isso, o app reabria logado depois de "Sair"
   localStorage.removeItem("equibr_rascunho");
@@ -6398,12 +6487,19 @@ let avisarAppPronto;
 const appPronto = new Promise(r=>{ avisarAppPronto = r; });
 supabaseClient.auth.onAuthStateChange((event, session)=>{
   if(event!=="SIGNED_IN" || !session) return;
-  appPronto.then(()=>{
+  appPronto.then(async ()=>{
     if(appCarregadoPara===session.user.id) return;
+    if(uidReentrada && uidReentrada!==session.user.id && (await idbGetAll("sync_queue")).length){
+      alert("Há alterações pendentes de outra conta neste aparelho. Entre com a mesma conta de antes.");
+      await supabaseClient.auth.signOut({scope:"local"});
+      return;
+    }
+    uidReentrada = null; sessaoExpirada = false;
     appCarregadoPara = session.user.id;
     usuarioAtualId = session.user.id;
     carregarPerfilUsuario(session.user.id).then(carregarDadosIniciais).then(()=>{
       irAppPosLogin();
+      tentarSincronizar();
     }).catch(e=>{
       console.error("Erro ao carregar dados após login:", e);
       estado.pilha = ["dashboard"];

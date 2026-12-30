@@ -1,4 +1,4 @@
-const CACHE_NAME = "equibr-shell-v13";
+const CACHE_NAME = "equibr-shell-v29";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 const BIBLIOTECA = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
 
@@ -8,6 +8,8 @@ self.addEventListener("install", (event) => {
       await cache.addAll(APP_SHELL.map((u) => new Request(u, {cache: "reload"})));
       // sem a biblioteca o app não abre offline
       await cache.add(BIBLIOTECA).catch(() => {});
+      // lista de medicamentos para consultar sem sinal
+      await cache.add(new Request("./bulario-mapa.json", {cache: "reload"})).catch(() => {});
     }).then(() => self.skipWaiting())
   );
 });
