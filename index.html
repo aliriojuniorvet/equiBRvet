@@ -629,6 +629,8 @@
   </div>
   <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Observação (opcional)</p>
   <textarea id="med-obs" style="min-height:40px;margin-bottom:14px" placeholder="Via de administração, motivo, etc"></textarea>
+  <p style="font-size:12px;margin:0 0 4px">Essa medicação foi aplicada?</p>
+  <div style="display:flex;gap:6px;margin-bottom:14px"><button type="button" id="med-ap-sim" onclick="marcarMedAplicada('sim')" style="flex:1;border:1px solid #1b7f4b;color:#1b7f4b">✔ Sim</button><button type="button" id="med-ap-nao" onclick="marcarMedAplicada('nao')" style="flex:1;border:1px solid #b3261e;color:#b3261e">✖ Não</button></div>
   <button onclick="salvarMedicacao()" style="width:100%;background:var(--fill-accent);color:var(--on-accent);border:none">Salvar medicação</button>
 </div>
 
@@ -756,6 +758,7 @@
 </div>
 
 <div id="view-form-repro-femea" style="padding:16px;display:none">
+  <div id="prot-andamento"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
     <div>
       <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Ovário esquerdo</p>
@@ -815,6 +818,9 @@
     <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Usar um protocolo meu</p><select id="sinc-modelo" onfocus="carregarOpcoesModelo()" onchange="aplicarModelo(this.value)" style="margin-bottom:10px"><option value="">Escolher…</option></select>
     <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Data de início (dia 1 de E2)</p>
     <input id="sinc-horm-data-inicio" type="date" onchange="onDataInicioSincChange()" style="margin-bottom:10px"/>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Medicação do E2 (estrógeno) (opcional)</p>
+    <input id="sinc-e2-nome" autocomplete="off" placeholder="Escolha no bulário ou digite" onfocus="sugerirFarmaco(this,'e2')" oninput="sugerirFarmaco(this,'e2')" onblur="setTimeout(()=>fecharSugestoes('sinc-e2-nome'),300)"/>
+    <div id="sinc-e2-nome-lista" style="margin-bottom:10px"></div>
     <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Doses de E2 (um dia após o outro)</p>
     <div id="lista-etapas-e2" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
     <button type="button" onclick="adicionarEtapaE2()" style="width:100%;margin-bottom:10px">+ Adicionar dia de E2</button>
@@ -826,7 +832,12 @@
       <button type="button" onclick="setP4Tipo('injetavel')" id="p4-injetavel" style="flex:1;border:none">Injetável</button>
       <button type="button" onclick="setP4Tipo('implante')" id="p4-implante" style="flex:1;border:none">Implante</button>
     </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Medicação da P4 (opcional)</p>
+    <input id="sinc-p4-nome" autocomplete="off" placeholder="Escolha no bulário ou digite" onfocus="sugerirFarmaco(this,'p4')" oninput="sugerirFarmaco(this,'p4')" onblur="setTimeout(()=>fecharSugestoes('sinc-p4-nome'),300)"/>
+    <div id="sinc-p4-nome-lista" style="margin-bottom:10px"></div>
     <p style="font-size:12px;color:var(--text-accent);font-weight:500;margin:0" id="sinc-horm-previsao">-</p>
+    <p style="font-size:12px;margin:10px 0 4px">A 1ª aplicação de E2 já foi feita?</p>
+    <div style="display:flex;gap:6px"><button type="button" id="sinc-ap-sim" onclick="marcarPrimeiraAplicacao('sim')" style="flex:1;border:1px solid #1b7f4b;color:#1b7f4b">✔ Sim</button><button type="button" id="sinc-ap-nao" onclick="marcarPrimeiraAplicacao('nao')" style="flex:1;border:1px solid #b3261e;color:#b3261e">✖ Não</button></div>
   </div>
   </div>
 
@@ -1136,8 +1147,14 @@
   <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Nome</p><input id="pm-nome" style="margin-bottom:10px" placeholder="Ex: Receptora padrão"/>
   <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Tipo</p><select id="pm-tipo" style="margin-bottom:10px"><option value="sinc">Sincronização de receptora</option><option value="embriao">Embrião</option><option value="outro">Outro</option></select>
   <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Doses de E2, uma por dia, separadas por vírgula (sincronização)</p><input id="pm-e2" style="margin-bottom:10px" placeholder="Ex: 1mL, 2mL, 1mL"/>
-  <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Progesterona (sincronização)</p><select id="pm-p4" style="margin-bottom:10px"><option value="">Não definir</option><option value="injetavel">Injetável</option><option value="implante">Implante</option></select>
-  <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Passo a passo / observações</p><textarea id="pm-desc" style="min-height:100px;margin-bottom:14px"></textarea>
+  <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Medicação do E2 (estrógeno) (opcional)</p>
+    <input id="pm-e2-nome" autocomplete="off" placeholder="Escolha no bulário ou digite" onfocus="sugerirFarmaco(this,'e2')" oninput="sugerirFarmaco(this,'e2')" onblur="setTimeout(()=>fecharSugestoes('pm-e2-nome'),300)"/>
+    <div id="pm-e2-nome-lista" style="margin-bottom:10px"></div>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Progesterona (sincronização)</p><select id="pm-p4" style="margin-bottom:10px"><option value="">Não definir</option><option value="injetavel">Injetável</option><option value="implante">Implante</option></select>
+  <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Medicação da P4 (opcional)</p>
+    <input id="pm-p4-nome" autocomplete="off" placeholder="Escolha no bulário ou digite" onfocus="sugerirFarmaco(this,'p4')" oninput="sugerirFarmaco(this,'p4')" onblur="setTimeout(()=>fecharSugestoes('pm-p4-nome'),300)"/>
+    <div id="pm-p4-nome-lista" style="margin-bottom:10px"></div>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px">Passo a passo / observações</p><textarea id="pm-desc" style="min-height:100px;margin-bottom:14px"></textarea>
   <button onclick="salvarProtocolo()" style="width:100%;background:var(--fill-accent);color:var(--on-accent);border:none">Salvar protocolo</button>
 </div>
 
@@ -1770,8 +1787,10 @@ function calcularLembretesVacinais(){
       const proxima = new Date(dataAplicacao);
       proxima.setDate(proxima.getDate()+intervalo);
       const diffDias = Math.round((proxima-hoje)/(1000*60*60*24));
-      if(diffDias<=14){
+      const chaveAp = dataObjParaBR(proxima);
+      if(diffDias<=14 && respostaDe(r, chaveAp)!=="sim"){
         lembretes.push({animal:a.nome, animalId:a.id, propriedade:a.propriedade, nome:r.nome, dias:diffDias, atrasada:diffDias<0, tipo:"sanitario",
+          ref:r.id ? {origem:"san", id:r.id, chave:chaveAp} : null, resposta:respostaDe(r, chaveAp),
           chave:"san_"+a.id+"_"+r.nome+"_"+dataObjParaBR(proxima)});
       }
     });
@@ -1784,6 +1803,121 @@ function lerLembrete(valor){
   const partes = String(valor||"").split("@");
   return {freq:partes[0]||"", dia:partes[1]||""};
 }
+// ---------- Aplicações (Sim/Não) e protocolo hormonal ----------
+function diaBR(txt){ const d = parseDataBR2(txt); if(d) d.setHours(0,0,0,0); return d; }
+function diasAte(data){ const hoje = new Date(); hoje.setHours(0,0,0,0); return Math.round((data-hoje)/86400000); }
+function respostaDe(obj, chave){ const a = obj && obj.aplicacoes && obj.aplicacoes[chave]; return a ? a.r : ""; }
+function etapasProtocolo(p){
+  const inicio = diaBR(p.dataInicio), etapas = [];
+  if(!inicio) return etapas;
+  (p.etapasE2||[]).forEach((dose,i)=>{
+    const data = new Date(inicio); data.setDate(data.getDate()+i);
+    etapas.push({chave:"e2_"+i, data:data, nome:"E2"+(p.e2Nome?" – "+p.e2Nome:"")+" "+dose+" (dia "+(i+1)+")"});
+  });
+  const p4 = diaBR(p.d0);
+  if(p4) etapas.push({chave:"p4", data:p4, nome:(p.p4Tipo==="implante"?"Colocar implante de P4":"Aplicar P4 injetável")+(p.p4Nome?" – "+p.p4Nome:"")+" (D0)"});
+  etapas.forEach(e=>{ e.dias = diasAte(e.data); });
+  return etapas;
+}
+function botoesAplicacao(origem, id, chave, atual){
+  const b = (r,rot,cor)=>'<button type="button" aria-pressed="'+(atual===r)+'" onclick="responderAplicacao(\''+origem+'\',\''+id+'\',\''+chave+'\',\''+r+'\',event)" style="flex:1;padding:6px;font-size:12px;font-weight:700;border:1px solid '+cor+';background:'+(atual===r?cor:"var(--surface-1)")+';color:'+(atual===r?"#fff":cor)+'">'+rot+'</button>';
+  return '<p style="font-size:11px;margin:6px 0 4px;color:var(--text-secondary)">Essa medicação foi aplicada?</p><div style="display:flex;gap:6px">'+b("sim","✔ Sim","#1b7f4b")+b("nao","✖ Não","#b3261e")+'</div>';
+}
+function registroAplicavel(origem, id){
+  if(origem==="sinc") return {tabela:"protocolos_sinc", obj:protocolosSinc.find(p=>p.id===id)};
+  const mapa = origem==="med" ? medicacoes : manejoSanitario;
+  for(const animalId in mapa){ const r = mapa[animalId].find(x=>x.id===id); if(r) return {tabela:origem==="med"?"medicacoes":"manejo_sanitario", obj:r, animalId:animalId}; }
+  return {};
+}
+async function responderAplicacao(origem, id, chave, r, ev){
+  if(ev) ev.stopPropagation();
+  const reg = registroAplicavel(origem, id);
+  if(!reg.obj) return;
+  if(origem==="san" && r==="sim"){
+    // Vacina/vermífugo aplicado: registra a aplicação de hoje, e o próximo lembrete conta a partir dela.
+    if(!confirm("Registrar "+reg.obj.nome+" como aplicada hoje?")) return;
+  }
+  reg.obj.aplicacoes = Object.assign({}, reg.obj.aplicacoes, {[chave]:{r:r, em:dataHojeBR()}});
+  await offlineUpdate(reg.tabela, id, {aplicacoes:reg.obj.aplicacoes});
+  if(origem==="san" && r==="sim"){
+    const novo = {id:gerarUUID(), tipo:reg.obj.tipo, nome:reg.obj.nome, data:dataHojeBR(), obs:""};
+    await offlineInsert("manejo_sanitario", Object.assign({user_id:usuarioAtualId, animal_id:reg.animalId}, novo));
+    manejoSanitario[reg.animalId].unshift(novo);
+  }
+  const tela = estado.pilha[estado.pilha.length-1];
+  if(tela==="dashboard"){ renderLembretes(); atualizarContadorEventosHoje(); renderInicio(); }
+  else if(tela==="medicacoes") renderMedicacoes(reg.animalId);
+  else if(origem==="sinc"){ anotarNoAtendimento(reg.obj, chave, r); renderProtocoloAndamento(); }
+}
+function protocoloEmAndamento(animalId){
+  return protocolosSinc.filter(p=>p.animalId===animalId).filter(p=>{
+    const inicio = diaBR(p.dataInicio), d0 = diaBR(p.d0);
+    if(!inicio || !d0 || diasAte(inicio)>0) return false;
+    if(diasAte(d0)>=0) return true;
+    return diasAte(d0)>=-7 && etapasProtocolo(p).some(e=>!respostaDe(p, e.chave));
+  }).sort((a,b)=>diaBR(b.d0)-diaBR(a.d0))[0];
+}
+function renderProtocoloAndamento(){
+  const el = document.getElementById("prot-andamento");
+  const p = !estado.editandoHistorico && estado.animal ? protocoloEmAndamento(estado.animal.id) : null;
+  if(!p){ el.innerHTML = ""; return; }
+  const etapas = etapasProtocolo(p), dia = 1-diasAte(diaBR(p.dataInicio)), faltaD0 = diasAte(diaBR(p.d0));
+  const hojeE = etapas.filter(e=>e.dias===0), proxima = etapas.find(e=>e.dias>0);
+  if(faltaD0>=0) document.getElementById("bloco-sinc-hormonal-wrapper").style.display = "none";
+  el.innerHTML = '<div style="background:var(--bg-accent);border:2px solid var(--fill-accent);border-radius:12px;padding:12px;margin-bottom:12px">'+
+    '<p style="font-size:11px;font-weight:700;margin:0;color:var(--text-accent)">🧬 PROTOCOLO HORMONAL EM ANDAMENTO</p>'+
+    '<p style="font-size:17px;font-weight:700;margin:2px 0">Hoje é o '+dia+'º dia do protocolo'+(faltaD0===0?" (D0)":faltaD0<0?" (D+"+(-faltaD0)+")":"")+'</p>'+
+    '<p style="font-size:12px;margin:0 0 6px;color:var(--text-secondary)">Início '+esc(p.dataInicio)+' · D0 '+esc(p.d0)+'</p>'+
+    (hojeE.length ? "" : '<p style="font-size:12px;margin:0 0 6px">Hoje não há aplicação.'+(proxima?" Próxima: "+esc(proxima.nome)+" em "+dataObjParaBR(proxima.data)+".":"")+'</p>')+
+    etapas.map(e=>'<div style="border-top:1px solid var(--border);padding:8px 0;'+(e.dias>0?"opacity:.65":"")+'">'+
+      '<p style="font-size:13px;margin:0;font-weight:'+(e.dias===0?700:400)+'">'+(e.dias===0?"👉 HOJE · ":dataObjParaBR(e.data).slice(0,5)+" · ")+esc(e.nome)+'</p>'+
+      (e.dias<=0 ? botoesAplicacao("sinc", p.id, e.chave, respostaDe(p, e.chave)) : "")+'</div>').join("")+
+    '</div>';
+}
+function anotarNoAtendimento(p, chave, r){
+  const campo = document.getElementById("femea-medicacoes"), e = etapasProtocolo(p).find(x=>x.chave===chave);
+  if(!e || e.dias!==0) return;
+  const marca = "Protocolo: "+e.nome+" —";
+  const outras = campo.value.split("; ").filter(t=>t && t.indexOf(marca)!==0);
+  campo.value = outras.concat(marca+(r==="sim"?" aplicada":" NÃO aplicada")).join("; ");
+}
+function marcarPrimeiraAplicacao(r){
+  estado.sincAplicada1 = r||null;
+  ["sim","nao"].forEach(v=>{ const b = document.getElementById("sinc-ap-"+v), ativo = r===v, cor = v==="sim"?"#1b7f4b":"#b3261e";
+    b.style.background = ativo?cor:"var(--surface-1)"; b.style.color = ativo?"#fff":cor; b.setAttribute("aria-pressed", ativo); });
+}
+function sugerirFarmaco(campo, tipo){
+  const lista = document.getElementById(campo.id+"-lista");
+  if(!bularioMapa.length && !erroMapa) carregarBularioMapa().then(()=>{ if(document.activeElement===campo) sugerirFarmaco(campo, tipo); });
+  const digitado = campo.value.trim(), base = tipo==="e2" ? "estradiol" : "progesterona";
+  let achados = buscarFarmacos(digitado||base, "");
+  if(!digitado) achados = achados.filter(f=>categoriaDe(f)==="Hormônios e anabolizantes" && normalizar([f.nome,f.comercial,f.composicao].join(" ")).indexOf(base)>-1);
+  const p4Tipo = campo.id.indexOf("pm-")===0 ? document.getElementById("pm-p4").value : estado.p4TipoSelecionado;
+  if(!digitado && tipo==="p4" && p4Tipo){
+    const implante = f=>/implante|dispositivo|intravaginal/.test(normalizar([f.nome,f.composicao,(f.vias||[]).join(" ")].join(" ")));
+    achados = achados.filter(f=>implante(f)===(p4Tipo==="implante"));
+  }
+  lista.innerHTML = achados.slice(0,6).map(f=>'<button type="button" data-nome="'+esc(f.nome)+'" onmousedown="event.preventDefault()" onclick="escolherSugestao(this,\''+campo.id+'\')" style="display:block;width:100%;text-align:left;font-size:12px;padding:8px;margin-top:4px">'+esc(f.nome)+(f.empresa?' <span style="color:var(--text-muted)">· '+esc(f.empresa)+'</span>':'')+'</button>').join("");
+}
+function escolherSugestao(botao, idCampo){ document.getElementById(idCampo).value = botao.dataset.nome; fecharSugestoes(idCampo); }
+function fecharSugestoes(idCampo){ document.getElementById(idCampo+"-lista").innerHTML = ""; }
+function ocorrenciaAtual(r){
+  const cfg = lerLembrete(r.lembrete), intervalos = {diario:1, semanal:7, quinzenal:15, mensal:30};
+  const origem = cfg.dia ? cfg.dia.split("-").reverse().join("/") : r.data, base = diaBR(origem);
+  if(!base || diasAte(base)>0){ const d = diaBR(r.data); return d && diasAte(d)<=0 ? r.data : ""; }
+  const int = intervalos[cfg.freq];
+  if(!int) return origem;
+  let passos = Math.floor(-diasAte(base)/int);
+  if(r.duracaoDias) passos = Math.min(passos, Math.floor((r.duracaoDias-1)/int));
+  const alvo = new Date(base); alvo.setDate(alvo.getDate()+passos*int);
+  return dataObjParaBR(alvo);
+}
+function marcarMedAplicada(r){
+  estado.medAplicada = r||null;
+  ["sim","nao"].forEach(v=>{ const b = document.getElementById("med-ap-"+v), ativo = r===v, cor = v==="sim"?"#1b7f4b":"#b3261e";
+    b.style.background = ativo?cor:"var(--surface-1)"; b.style.color = ativo?"#fff":cor; b.setAttribute("aria-pressed", ativo); });
+}
+
 function calcularLembretesMedicacoes(){
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   const umDiaMs = 24*60*60*1000;
@@ -1812,7 +1946,10 @@ function calcularLembretesMedicacoes(){
       }
       const diffDias = Math.round((alvo-hoje)/umDiaMs);
       if(diffDias>1) return;
+      const chaveAp = cfg.freq ? dataObjParaBR(alvo) : origem;
+      if(respostaDe(r, chaveAp)==="sim") return;
       lembretes.push({animal:a.nome, animalId:a.id, propriedade:a.propriedade, nome:r.nome+(r.dose?(" - "+r.dose):""), dias:diffDias, atrasada:diffDias<0, tipo:"medicacao",
+        ref:r.id ? {origem:"med", id:r.id, chave:chaveAp} : null, resposta:respostaDe(r, chaveAp),
         chave:"med_"+a.id+"_"+r.nome+"_"+(cfg.freq?dataObjParaBR(alvo):origem)});
     });
   });
@@ -1821,31 +1958,15 @@ function calcularLembretesMedicacoes(){
 function calcularLembretesSincHormonal(){
   // Mostra apenas UM lembrete por protocolo (a próxima etapa pendente), em vez de
   // um lembrete por dia/etapa - isso evitava repetição excessiva na área inicial.
-  const hoje = new Date(); hoje.setHours(0,0,0,0);
-  const umDiaMs = 24*60*60*1000;
-  const lembretes = [];
+  const lembretes = [], dispensados = lembretesDispensadosGet();
   protocolosSinc.forEach(p=>{
-    const inicio = parseDataBR2(p.dataInicio);
-    if(!inicio) return;
-    const etapas = [];
-    (p.etapasE2||[]).forEach((dose,i)=>{
-      const dataEtapa = new Date(inicio); dataEtapa.setDate(dataEtapa.getDate()+i);
-      etapas.push({nome:"E2 "+dose+" (dia "+(i+1)+")", data:dataEtapa, chaveSufixo:"e2_"+i});
-    });
-    const dataP4 = parseDataBR2(p.d0);
-    if(dataP4){
-      const label = p.p4Tipo==="implante" ? "Colocar implante de P4 (D0)" : "Aplicar P4 injetável (D0)";
-      etapas.push({nome:label, data:dataP4, chaveSufixo:"p4"});
-    }
-    if(!etapas.length) return;
-    etapas.forEach(e=>{ e.dias = Math.round((e.data-hoje)/umDiaMs); });
-    const futuras = etapas.filter(e=>e.dias>=0).sort((a,b)=>a.dias-b.dias);
-    const alvo = futuras.length ? futuras[0] : etapas.slice().sort((a,b)=>b.dias-a.dias)[0];
+    // Um lembrete por protocolo: o de hoje; senão o atrasado sem resposta; senão o próximo.
+    const pend = etapasProtocolo(p).filter(e=>e.dias>=-7 && respostaDe(p, e.chave)!=="sim" && dispensados.indexOf("sinc_"+p.id+"_"+e.chave)===-1);
+    const proxima = pend.find(e=>e.dias>0);
+    const alvo = pend.find(e=>e.dias===0) || pend.find(e=>e.dias<0 && !respostaDe(p, e.chave)) || proxima || pend.find(e=>e.dias<0);
     if(!alvo || alvo.dias>14) return;
-    const restantes = futuras.length;
-    const sufixoRestantes = restantes>1 ? (" · +"+(restantes-1)+" etapa"+(restantes-1===1?"":"s")+" depois") : "";
-    lembretes.push({animal:p.animalNome, animalId:p.animalId, propriedade:p.propriedade, nome:alvo.nome+sufixoRestantes, dias:alvo.dias, atrasada:alvo.dias<0, tipo:"sincronizacao",
-      chave:"sinc_"+p.id+"_"+alvo.chaveSufixo});
+    lembretes.push({animal:p.animalNome, animalId:p.animalId, propriedade:p.propriedade, nome:alvo.nome, dias:alvo.dias, atrasada:alvo.dias<0, tipo:"sincronizacao",
+      ref:{origem:"sinc", id:p.id, chave:alvo.chave}, resposta:respostaDe(p, alvo.chave), chave:"sinc_"+p.id+"_"+alvo.chave});
   });
   return lembretes;
 }
@@ -1893,8 +2014,9 @@ function renderLembretes(){
       '<div onclick="abrirLembrete('+i+')" style="cursor:pointer">'+
       '<p style="font-size:11px;font-weight:500;margin:0 0 2px;color:'+(l.atrasada?"var(--text-danger)":"var(--text-accent)")+'">'+(ROTULO_TIPO_LEMBRETE[l.tipo]||"🔔 Lembrete")+(l.atrasada?" · atrasada":"")+'</p>'+
       '<p style="font-size:13px;font-weight:500;margin:0 0 2px;color:var(--text-primary)">'+l.animal+'</p>'+
-      '<p style="font-size:12px;color:var(--text-secondary);margin:0">'+l.nome+' - '+(l.atrasada?("há "+Math.abs(l.dias)+" dias"):(l.dias===0?"hoje":("em "+l.dias+" dias")))+'</p>'+
+      '<p style="font-size:12px;color:var(--text-secondary);margin:0">'+esc(l.nome)+' - '+(l.atrasada?("há "+Math.abs(l.dias)+" dias"):(l.dias===0?"hoje":("em "+l.dias+" dias")))+'</p>'+
       '</div>'+
+      (l.ref && l.dias<=0 ? botoesAplicacao(l.ref.origem, l.ref.id, l.ref.chave, l.resposta) : "")+
       '<div style="display:flex;justify-content:flex-end;margin-top:4px">'+
       '<span onclick="dispensarLembrete('+i+',event)" style="cursor:pointer;color:var(--text-muted);font-size:11px">🗑️ Dispensar</span>'+
       '</div></div>';
@@ -2287,7 +2409,7 @@ function preencherFiltrosBulario(){
   emp.value = empresas.indexOf(atualE)>-1 ? atualE : "";
   const cla = document.getElementById("bu-classe"), atualC = cla.value, qtd = {};
   todos.forEach(f=>{ const g = categoriaDe(f); qtd[g] = (qtd[g]||0)+1; });
-  cla.innerHTML = '<option value="">Todas as classes</option>'+CATEGORIAS.filter(g=>qtd[g]).map(g=>'<option value="'+g+'">'+g+' ('+qtd[g]+')</option>').join("");
+  cla.innerHTML = '<option value="">Todas as classes</option>'+CATEGORIAS.filter(g=>qtd[g]).sort((a,b)=>a.localeCompare(b,"pt-BR")).map(g=>'<option value="'+g+'">'+g+' ('+qtd[g]+')</option>').join("");
   cla.value = qtd[atualC] ? atualC : "";
 }
 function filtrarBulario(){ buLimite = 60; renderBulario(); }
@@ -2566,6 +2688,9 @@ function preencherProtocolo(m){
   document.getElementById("pm-e2").value = m&&m.etapas_e2 ? m.etapas_e2.join(", ") : "";
   document.getElementById("pm-p4").value = (m&&m.p4_tipo)||"";
   document.getElementById("pm-desc").value = (m&&m.descricao)||"";
+  document.getElementById("pm-e2-nome").value = (m&&m.e2_nome)||"";
+  document.getElementById("pm-p4-nome").value = (m&&m.p4_nome)||"";
+  ["pm-e2-nome","pm-p4-nome"].forEach(fecharSugestoes);
   setView("cadastro-protocolo");
 }
 function novoProtocolo(){ preencherProtocolo(null); }
@@ -2575,7 +2700,8 @@ async function salvarProtocolo(){
   if(!nome){ alert("Dê um nome ao protocolo."); return; }
   const dados = {nome:nome, tipo:document.getElementById("pm-tipo").value,
     etapas_e2:document.getElementById("pm-e2").value.replace(/(^|\D),|,(?!\d)/g,"$1;").split(";").map(x=>x.trim()).filter(Boolean),
-    p4_tipo:document.getElementById("pm-p4").value||null, descricao:document.getElementById("pm-desc").value||null};
+    p4_tipo:document.getElementById("pm-p4").value||null,
+    e2_nome:document.getElementById("pm-e2-nome").value.trim()||null, p4_nome:document.getElementById("pm-p4-nome").value.trim()||null, descricao:document.getElementById("pm-desc").value||null};
   const atual = modelos.find(m=>m.id===estado.modeloEditando);
   if(atual){ Object.assign(atual, dados); await offlineUpdate("protocolos_modelo", atual.id, dados); }
   else {
@@ -2600,6 +2726,8 @@ function aplicarModelo(id){
   if(!m) return;
   if((m.etapas_e2||[]).length){ etapasE2 = m.etapas_e2.slice(); renderEtapasE2(); }
   if(m.p4_tipo) setP4Tipo(m.p4_tipo);
+  document.getElementById("sinc-e2-nome").value = m.e2_nome||"";
+  document.getElementById("sinc-p4-nome").value = m.p4_nome||"";
   if(document.getElementById("sinc-horm-data-inicio").value) sugerirDataP4();
 }
 
@@ -3273,13 +3401,16 @@ async function salvarAtendimento(){
       const dadosProt = {
         animalId:estado.animal.id, animalNome:estado.animal.nome, propriedade:estado.animal.propriedade,
         dataInicio:dataInicioBR, etapasE2:etapasE2.slice(), pulaDias:pulaDias, p4Tipo:estado.p4TipoSelecionado, d0:d0BR,
+        e2Nome:document.getElementById("sinc-e2-nome").value.trim(), p4Nome:document.getElementById("sinc-p4-nome").value.trim(),
         origemHistoricoId:historicoDbId
       };
+      const resp1 = estado.sincAplicada1 ? {e2_0:{r:estado.sincAplicada1, em:dataHojeBR()}} : {};
       if(protExistente){
+        dadosProt.aplicacoes = Object.assign({}, protExistente.aplicacoes, resp1);
         Object.assign(protExistente, dadosProt);
         if(protExistente.id){
           await offlineUpdate("protocolos_sinc", protExistente.id, {
-            data_inicio:dadosProt.dataInicio, etapas_e2:dadosProt.etapasE2, pula_dias:dadosProt.pulaDias, p4_tipo:dadosProt.p4Tipo, d0:dadosProt.d0
+            data_inicio:dadosProt.dataInicio, etapas_e2:dadosProt.etapasE2, pula_dias:dadosProt.pulaDias, p4_tipo:dadosProt.p4Tipo, d0:dadosProt.d0, e2_nome:dadosProt.e2Nome, p4_nome:dadosProt.p4Nome, aplicacoes:dadosProt.aplicacoes
           });
         }
       } else {
@@ -3295,8 +3426,10 @@ async function salvarAtendimento(){
         if(protocoloAtivoOutro){
           alert("Este animal já tem um protocolo de sincronização hormonal em andamento (iniciado em "+protocoloAtivoOutro.dataInicio+", D0 em "+protocoloAtivoOutro.d0+"). Os lembretes já estão programados, então não é preciso marcar \"Sincronização hormonal\" de novo neste atendimento.");
         } else if(uid){
+          dadosProt.aplicacoes = resp1;
           const novoId = gerarUUID();
           await offlineInsert("protocolos_sinc", {
+            e2_nome:dadosProt.e2Nome, p4_nome:dadosProt.p4Nome, aplicacoes:resp1,
             id:novoId, user_id:uid, animal_id:dadosProt.animalId, animal_nome:dadosProt.animalNome, propriedade_id:dadosProt.propriedade,
             data_inicio:dadosProt.dataInicio, etapas_e2:dadosProt.etapasE2, pula_dias:dadosProt.pulaDias, p4_tipo:dadosProt.p4Tipo, d0:dadosProt.d0,
             origem_historico_id:historicoDbId
@@ -4335,6 +4468,7 @@ function abrirHistoricoDetalhe(animalId, idx){
     document.getElementById("clinico-hipotese").value = d.hipotese||"";
     document.getElementById("clinico-conduta").value = d.conduta||"";
   } else if(entry.tipoForm==="repro-femea"){
+    document.getElementById("prot-andamento").innerHTML = "";
     document.getElementById("bloco-receptora").style.display = estado.animal.categoria==="receptora" ? "block":"none";
     document.getElementById("bloco-doadora").style.display = estado.animal.categoria==="doadora" ? "block":"none";
     document.getElementById("bloco-sinc-hormonal-wrapper").style.display = estado.animal.categoria==="receptora" ? "block":"none";
@@ -4427,6 +4561,9 @@ function abrirHistoricoDetalhe(animalId, idx){
       etapasE2 = (protVinculado.etapasE2 && protVinculado.etapasE2.length) ? protVinculado.etapasE2.slice() : ["1mL","2mL","1mL"];
       renderEtapasE2();
       setP4Tipo(protVinculado.p4Tipo || "injetavel");
+      document.getElementById("sinc-e2-nome").value = protVinculado.e2Nome||"";
+      document.getElementById("sinc-p4-nome").value = protVinculado.p4Nome||"";
+      marcarPrimeiraAplicacao(respostaDe(protVinculado, "e2_0"));
     } else {
       resetSincHormonalUI();
     }
@@ -4552,6 +4689,7 @@ function renderMedicacoes(animalId){
     '<span onclick="excluirMedicacao(\''+animalId+'\','+i+',event)" style="cursor:pointer;color:var(--text-danger);font-size:14px">🗑️</span></div></div>'+
     (r.lembrete ? '<p style="font-size:11px;color:var(--text-accent);margin:2px 0 0">'+(LABEL_LEMBRETE[lerLembrete(r.lembrete).freq]||'🔔 Lembrete')+(lerLembrete(r.lembrete).dia?(' em '+lerLembrete(r.lembrete).dia.split('-').reverse().join('/')):'')+(r.duracaoDias?(" - até "+r.duracaoDias+" dia"+(r.duracaoDias===1?"":"s")):"")+'</p>' : '')+
     (r.obs ? '<p style="font-size:12px;color:var(--text-secondary);margin:4px 0 0">'+r.obs+'</p>' : '')+
+    (r.id && ocorrenciaAtual(r) ? '<p style="font-size:11px;margin:6px 0 0;color:var(--text-muted)">Aplicação de '+ocorrenciaAtual(r)+'</p>'+botoesAplicacao("med", r.id, ocorrenciaAtual(r), respostaDe(r, ocorrenciaAtual(r))) : '')+
     '</div>';
   }).join("");
 }
@@ -4569,6 +4707,7 @@ function abrirMedicacoes(){
 function prepCadastroMedicacao(){
   estado.medicacaoEditando = null;
   limparBularioMed();
+  marcarMedAplicada(null);
   document.getElementById("med-nome").value = "";
   document.getElementById("med-dose").value = "";
   document.getElementById("med-data").value = "";
@@ -4583,6 +4722,7 @@ function editarMedicacao(animalId, idx){
   if(!r) return;
   estado.medicacaoEditando = {animalId:animalId, idx:idx};
   limparBularioMed();
+  marcarMedAplicada(respostaDe(r, r.data));
   document.getElementById("med-nome").value = r.nome || "";
   document.getElementById("med-dose").value = r.dose || "";
   document.getElementById("med-data").value = dataBRparaISO(r.data) || "";
@@ -4610,9 +4750,10 @@ async function salvarMedicacao(){
     if(existente){
       existente.nome = nome; existente.dose = dose; existente.data = data;
       existente.lembrete = lembrete; existente.duracaoDias = duracaoDias; existente.obs = obs;
+      if(estado.medAplicada) existente.aplicacoes = Object.assign({}, existente.aplicacoes, {[data]:{r:estado.medAplicada, em:dataHojeBR()}});
       if(existente.id){
         await offlineUpdate("medicacoes", existente.id, {
-          nome:nome, dose:dose, data:data, lembrete:lembrete, duracao_dias:duracaoDias, obs:obs
+          nome:nome, dose:dose, data:data, lembrete:lembrete, duracao_dias:duracaoDias, obs:obs, aplicacoes:existente.aplicacoes||{}
         });
       }
     }
@@ -4622,11 +4763,12 @@ async function salvarMedicacao(){
     return;
   }
   if(!medicacoes[id]) medicacoes[id] = [];
-  const novo = {nome:nome, dose:dose, data:data, lembrete:lembrete, duracaoDias:duracaoDias, obs:obs};
+  const aplicacoes = estado.medAplicada ? {[data]:{r:estado.medAplicada, em:dataHojeBR()}} : {};
+  const novo = {nome:nome, dose:dose, data:data, lembrete:lembrete, duracaoDias:duracaoDias, obs:obs, aplicacoes:aplicacoes};
   if(usuarioAtualId){
     const novoId = gerarUUID();
     await offlineInsert("medicacoes", {
-      id:novoId, user_id:usuarioAtualId, animal_id:id, nome:nome, dose:dose, data:data, lembrete:lembrete, duracao_dias:duracaoDias, obs:obs
+      id:novoId, user_id:usuarioAtualId, animal_id:id, nome:nome, dose:dose, data:data, lembrete:lembrete, duracao_dias:duracaoDias, obs:obs, aplicacoes:aplicacoes
     });
     novo.id = novoId;
   }
@@ -4761,6 +4903,7 @@ function abrirForm(tipo){
     estado.medicamentoInducao = null;
     setMedicamentoInducaoVisualReset();
     resetSincHormonalUI();
+    renderProtocoloAndamento();
     document.getElementById("chk-cobertura").checked = false;
     document.getElementById("chk-dg").checked = false;
     document.getElementById("bloco-cobertura").style.display = "none";
@@ -6246,13 +6389,13 @@ async function carregarDadosIniciais(){
   Object.keys(manejoSanitario).forEach(k=>delete manejoSanitario[k]);
   msan.filter(m=>m.user_id===uid).forEach(m=>{
     if(!manejoSanitario[m.animal_id]) manejoSanitario[m.animal_id] = [];
-    manejoSanitario[m.animal_id].push({id:m.id, tipo:m.tipo, nome:m.nome, data:m.data, obs:m.obs});
+    manejoSanitario[m.animal_id].push({id:m.id, tipo:m.tipo, nome:m.nome, data:m.data, obs:m.obs, aplicacoes:m.aplicacoes||{}});
   });
 
   Object.keys(medicacoes).forEach(k=>delete medicacoes[k]);
   med.filter(m=>m.user_id===uid).forEach(m=>{
     if(!medicacoes[m.animal_id]) medicacoes[m.animal_id] = [];
-    medicacoes[m.animal_id].push({id:m.id, nome:m.nome, dose:m.dose, data:m.data, lembrete:m.lembrete, duracaoDias:m.duracao_dias, obs:m.obs});
+    medicacoes[m.animal_id].push({id:m.id, nome:m.nome, dose:m.dose, data:m.data, lembrete:m.lembrete, duracaoDias:m.duracao_dias, obs:m.obs, aplicacoes:m.aplicacoes||{}});
   });
 
   Object.keys(estatisticas).forEach(k=>delete estatisticas[k]);
@@ -6320,7 +6463,7 @@ async function carregarDadosIniciais(){
   modelos.length = 0;
   mods.filter(x=>x.user_id===uid).forEach(x=>modelos.push(x));
   protocolosSinc.length = 0;
-  prot.filter(p=>p.user_id===uid).forEach(p=>protocolosSinc.push({id:p.id, animalId:p.animal_id, animalNome:p.animal_nome, propriedade:p.propriedade_id, dataInicio:p.data_inicio, etapasE2:p.etapas_e2||[], pulaDias:p.pula_dias, p4Tipo:p.p4_tipo, d0:p.d0, origemHistoricoId:p.origem_historico_id||null}));
+  prot.filter(p=>p.user_id===uid).forEach(p=>protocolosSinc.push({id:p.id, animalId:p.animal_id, animalNome:p.animal_nome, propriedade:p.propriedade_id, dataInicio:p.data_inicio, e2Nome:p.e2_nome||"", p4Nome:p.p4_nome||"", aplicacoes:p.aplicacoes||{}, etapasE2:p.etapas_e2||[], pulaDias:p.pula_dias, p4Tipo:p.p4_tipo, d0:p.d0, origemHistoricoId:p.origem_historico_id||null}));
 
   retornos.length = 0;
   ret.filter(r=>r.user_id===uid).forEach(r=>retornos.push({id:r.id, animalId:r.animal_id, animalNome:r.animal_nome, propriedade:r.propriedade_id, data:r.data, origemHistoricoId:r.origem_historico_id||null}));
@@ -6431,6 +6574,8 @@ function atualizarPrevisaoSincHormonal(){
 }
 function resetSincHormonalUI(){
   document.getElementById("chk-sinc-hormonal").checked = false;
+  ["sinc-e2-nome","sinc-p4-nome"].forEach(i=>{ document.getElementById(i).value = ""; fecharSugestoes(i); });
+  marcarPrimeiraAplicacao(null);
   document.getElementById("bloco-sinc-hormonal").style.display = "none";
   document.getElementById("sinc-horm-data-inicio").value = "";
   document.getElementById("sinc-horm-p4-data").value = "";

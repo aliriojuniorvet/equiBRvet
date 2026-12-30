@@ -1,4 +1,4 @@
-const CACHE_NAME = "equibr-shell-v29";
+const CACHE_NAME = "equibr-shell-v30";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 const BIBLIOTECA = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
 
