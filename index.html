@@ -46,8 +46,10 @@
   .tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;text-align:left;background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:14px 12px;min-height:88px;font-size:12px;color:var(--fill-accent);transition:transform .1s,box-shadow .15s}
   .tile:hover{box-shadow:0 4px 14px rgba(15,52,96,.12)}
   .tile span{color:var(--text-primary)}
-  .tile.destaque{grid-column:span 2;background:var(--fill-accent);border-color:var(--fill-accent);color:#fff;gap:10px}
-  .tile.destaque span{color:#fff;font-size:14px}
+  .faixa-rep{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:14px 0 0;padding:14px 16px;border-radius:999px;background:var(--fill-accent);border:none;color:#fff;box-sizing:border-box}
+  .faixa-rep i{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--fill-accent);flex-shrink:0;font-style:normal}
+  .faixa-rep span{flex:1;min-width:0}.faixa-rep b{display:block;font-size:17px;color:#fff}.faixa-rep small{display:block;font-size:12px;color:#c5d3ea}
+  .faixa-rep u{text-decoration:none;font-size:22px;font-weight:700}
   .stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:0 0 16px}
   .stat{text-align:left;background:none;border:none;border-radius:0;padding:12px 6px}
   .stat small{display:block;font-size:12px;color:var(--text-secondary);font-weight:400}
@@ -120,6 +122,27 @@
     .lp-hero{min-height:0}.lp-fone.menor{left:0;width:30%}
     .lp-aba{font-size:14px;padding:10px 16px}
   }
+  /* página inicial: identidade própria do EquiBR */
+  #view-apresentacao h1,#view-apresentacao h2,#view-apresentacao h3{font-family:Georgia,"Times New Roman",serif}
+  .lp-hero{background:radial-gradient(circle at 50% 0,#1d5c9e,#0f3460 65%);color:#fff;display:block;min-height:0;text-align:center;padding:clamp(32px,6vh,72px) 0 0;overflow:hidden}
+  .lp-hero h1{max-width:940px;margin:14px auto !important;font-size:clamp(32px,4.6vw,62px);line-height:1.12;text-wrap:balance}
+  .lp-hero .lp-selo{background:rgba(255,255,255,.16);color:#fff}.lp-hero .lp-sub{max-width:680px;margin:0 auto;color:#dbe6f7}
+  .lp-hero .lp-acoes{justify-content:center}.lp-hero .lp-btn{border-color:rgba(255,255,255,.6);color:#fff;background:transparent}
+  #view-apresentacao .lp-btn.cheio{background:#0f3460;border-color:#0f3460;color:#fff}
+  #view-apresentacao .lp-hero .lp-btn.cheio{background:#fff;border-color:#fff;color:#0f3460}
+  .lp-leque{display:flex;justify-content:center;align-items:flex-end;height:clamp(320px,44vw,520px);overflow:hidden;margin-top:12px}
+  .lp-leque .lp-fone{width:clamp(130px,22vw,280px);flex:none;align-self:flex-start;border-width:8px;border-radius:36px}.lp-leque .lp-fone img{border-radius:28px}
+  .lp-leque .meio{z-index:2;margin:20px -14px 0}.lp-leque .esq{transform:rotate(-9deg);margin-top:80px}.lp-leque .dir{transform:rotate(9deg);margin-top:80px}
+  .lp-faixa-foto img{display:block;width:100%;height:clamp(180px,34vw,440px);object-fit:cover;object-position:center 62%}
+  .lp-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+  .lp-setas{display:flex;gap:10px;margin-bottom:24px}.lp-setas button{width:48px;height:48px;border-radius:50%;font-size:20px;padding:0}
+  .lp-carrossel{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:16px}
+  .lp-cartao{flex:0 0 min(360px,86%);scroll-snap-align:start;background:#f4f7fc;border:1px solid #dbe4f1;border-radius:28px;padding:26px 24px 0;display:flex;flex-direction:column;box-sizing:border-box}
+  .lp-cartao .lp-area{margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#1d5c9e}
+  .lp-cartao h3{margin:8px 0;font-size:24px;line-height:1.2}#view-apresentacao .lp-cartao ul{margin:4px 0 18px;font-size:14px}#view-apresentacao .lp-cartao li{padding-top:4px;padding-bottom:4px}
+  .lp-recorte{margin:auto auto 0;width:82%;height:330px;overflow:hidden;border:8px solid #0b1524;border-bottom:none;border-radius:34px 34px 0 0;background:#0b1524}.lp-recorte img{display:block;width:100%;height:auto;border-radius:26px 26px 0 0}
+  .lp-tela{margin:0}.lp-tela img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #dbe4f1;box-shadow:0 18px 44px rgba(15,52,96,.18)}.lp-tela figcaption{text-align:center;font-size:13px;color:var(--text-muted);margin-top:10px}
+  @media (max-width:960px){.lp-setas{display:none}}
   #app-frame.publico{display:flex;max-width:720px}
   .perfil-topo{display:flex;align-items:center;gap:12px;margin-bottom:14px}
   .mg h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted);margin:18px 0 8px}
@@ -152,52 +175,35 @@
   <button class="lp-btn" onclick="abrirLogin('entrar')">Entrar</button>
 </div></nav>
 
-<header class="lp-hero" id="lp-inicio"><div class="lp-larg lp-duas">
-  <div>
-    <p class="lp-selo">📶 Funciona online e offline</p>
-    <h1>A Rotina da Clínica e Reprodução Equina, do haras ao escritório.</h1>
-    <p class="lp-sub">Reprodução, clínica, sanidade, bulário e financeiro no mesmo lugar, no celular e no computador.</p>
-    <div class="lp-acoes"><button class="lp-btn claro" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button><button class="lp-btn contorno" onclick="lpIr('lp-func')">Ver funcionalidades</button></div>
-    <div class="lp-numeros"><div><strong>1.400+</strong><span>fichas no bulário</span></div><div><strong>5</strong><span>áreas de trabalho</span></div><div><strong>PDF</strong><span>de cobranças, receitas e orçamentos</span></div></div>
-  </div>
-  <div class="lp-aparelhos">
-    <div class="lp-note"><img src="tela-computador.jpg?v=38" alt="EquiBR no computador com dados de demonstração"/></div>
-    <div class="lp-fone menor"><img src="tela-inicio.jpg?v=38" alt="EquiBR no celular com dados de demonstração"/></div>
+<header class="lp-hero" id="lp-inicio"><div class="lp-larg">
+  <p class="lp-selo">Funciona online e offline</p>
+  <h1>A Rotina da Clínica e Reprodução Equina, do haras ao escritório.</h1>
+  <p class="lp-sub">Reprodução, clínica, sanidade, bulário e financeiro no mesmo lugar, no celular e no computador.</p>
+  <div class="lp-acoes"><button class="lp-btn cheio" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button><button class="lp-btn" onclick="lpIr('lp-func')">Ver funcionalidades</button></div>
+  <div class="lp-leque">
+    <div class="lp-fone esq"><img src="tela-inicio.jpg?v=43" alt="Tela inicial do EquiBR no celular"/></div>
+    <div class="lp-fone meio"><img src="tela-exame.jpg?v=43" alt="Exame reprodutivo no EquiBR"/></div>
+    <div class="lp-fone dir"><img src="tela-financeiro.jpg?v=43" alt="Financeiro da propriedade no EquiBR"/></div>
   </div>
 </div></header>
-
+<div class="lp-faixa-foto"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Marbach_Stuten_mit_Fohlen_2011.jpg/1920px-Marbach_Stuten_mit_Fohlen_2011.jpg" alt="Éguas e potros no pasto" loading="lazy" onerror="this.parentNode.style.display='none'"/></div>
 <section class="lp-sec" id="lp-func"><div class="lp-larg">
-  <h2>Tudo o que você registra no atendimento</h2><p class="lp-intro">Clique em cada área para ver a tela.</p>
-  <div class="lp-abas" role="tablist"><button type="button" role="tab" class="lp-aba ativa" aria-selected="true" data-aba="reproducao" onclick="lpAba('reproducao')"><span>🧬</span>Reprodução</button><button type="button" role="tab" class="lp-aba" aria-selected="false" data-aba="clinica" onclick="lpAba('clinica')"><span>🩺</span>Clínica</button><button type="button" role="tab" class="lp-aba" aria-selected="false" data-aba="bulario" onclick="lpAba('bulario')"><span>💊</span>Bulário</button><button type="button" role="tab" class="lp-aba" aria-selected="false" data-aba="financeiro" onclick="lpAba('financeiro')"><span>💰</span>Financeiro</button><button type="button" role="tab" class="lp-aba" aria-selected="false" data-aba="agenda" onclick="lpAba('agenda')"><span>📅</span>Agenda</button></div>
-  <div class="lp-painel ativa" data-painel="reproducao" role="tabpanel">
-      <div><h3>Cada égua com o seu protocolo em dia</h3><p>Ao abrir o atendimento, o app mostra em que dia do protocolo o animal está e o que aplicar.</p><ul><li>Protocolo com E2 e progesterona, com o nome da medicação</li><li>Pergunta Sim ou Não para cada aplicação</li><li>Coberturas, ovulação, diagnóstico de gestação e transferência de embrião</li><li>Taxas de prenhez por propriedade</li></ul><button class="lp-btn cheio" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button></div>
-      <div class="lp-fone"><img src="tela-reproducao.jpg?v=38" alt="Tela de Reprodução do EquiBR com dados de demonstração" loading="lazy"/></div>
-    </div><div class="lp-painel" data-painel="clinica" role="tabpanel">
-      <div><h3>O histórico do animal sempre à mão</h3><p>Atendimentos, medicações e manejo sanitário ficam na ficha de cada animal.</p><ul><li>Lembretes diários, semanais, quinzenais ou mensais</li><li>Confirmação de medicação aplicada</li><li>Vacinas e vermifugação com próximo prazo</li><li>Fotos e anotações no histórico</li></ul><button class="lp-btn cheio" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button></div>
-      <div class="lp-fone"><img src="tela-clinica.jpg?v=38" alt="Tela de Clínica do EquiBR com dados de demonstração" loading="lazy"/></div>
-    </div><div class="lp-painel" data-painel="bulario" role="tabpanel">
-      <div><h3>Consulta rápida de medicamentos</h3><p>Fichas de medicamentos de grandes animais, separadas por classe.</p><ul><li>Busca por nome, indicação, via ou contraindicação</li><li>Filtro por espécie, classe e fabricante</li><li>Carência e doses quando disponíveis na fonte, com o link</li><li>Suas próprias fichas</li></ul><button class="lp-btn cheio" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button></div>
-      <div class="lp-fone"><img src="tela-bulario.jpg?v=38" alt="Tela de Bulário do EquiBR com dados de demonstração" loading="lazy"/></div>
-    </div><div class="lp-painel" data-painel="financeiro" role="tabpanel">
-      <div><h3>Saiba o que já entrou e o que falta</h3><p>Lançamentos e deslocamentos organizados por propriedade.</p><ul><li>Faturado, recebido e em aberto</li><li>PDF do que está pendente, inclusive deslocamentos</li><li>Resumo para enviar por WhatsApp</li><li>Relatório geral ou por propriedade</li></ul><button class="lp-btn cheio" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button></div>
-      <div class="lp-fone"><img src="tela-financeiro.jpg?v=38" alt="Tela de Financeiro do EquiBR com dados de demonstração" loading="lazy"/></div>
-    </div><div class="lp-painel" data-painel="agenda" role="tabpanel">
-      <div><h3>Visitas e documentos no mesmo lugar</h3><p>Marque as visitas e prepare receitas e orçamentos.</p><ul><li>Visitas com data e horário</li><li>Envio para o Google Agenda</li><li>Receitas e orçamentos em PDF</li><li>Seus protocolos salvos para reutilizar</li></ul><button class="lp-btn cheio" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button></div>
-      <div class="lp-fone"><img src="tela-agenda.jpg?v=38" alt="Tela de Agenda do EquiBR com dados de demonstração" loading="lazy"/></div>
-    </div>
+  <div class="lp-cab"><div><h2>Tudo o que você registra no atendimento</h2><p class="lp-intro">Deslize para conhecer cada área.</p></div>
+  <div class="lp-setas"><button type="button" aria-label="Anterior" onclick="lpRolar(-1)">←</button><button type="button" aria-label="Próximo" onclick="lpRolar(1)">→</button></div></div>
+  <div class="lp-carrossel" id="lp-carrossel" tabindex="0"><article class="lp-cartao"><p class="lp-area">Reprodução</p><h3>Cada égua com o seu protocolo em dia</h3><ul><li>Dia do protocolo ao abrir o atendimento</li><li>E2 e progesterona com o nome da medicação</li><li>Cobertura, ovulação e diagnóstico de gestação</li><li>Taxas de prenhez por propriedade</li></ul><div class="lp-recorte"><img src="tela-reproducao.jpg?v=43" alt="Tela de Reprodução do EquiBR com dados de demonstração" loading="lazy"/></div></article><article class="lp-cartao"><p class="lp-area">Clínica</p><h3>O histórico do animal sempre à mão</h3><ul><li>Lembretes diários a mensais</li><li>Confirmação de medicação aplicada</li><li>Vacinas e vermifugação com próximo prazo</li><li>Fotos e anotações</li></ul><div class="lp-recorte"><img src="tela-clinica.jpg?v=43" alt="Tela de Clínica do EquiBR com dados de demonstração" loading="lazy"/></div></article><article class="lp-cartao"><p class="lp-area">Bulário</p><h3>Consulta rápida de medicamentos</h3><ul><li>Busca por nome, indicação ou via</li><li>Filtro por espécie, classe e fabricante</li><li>Carência e doses quando há na fonte</li><li>Suas próprias fichas</li></ul><div class="lp-recorte"><img src="tela-bulario.jpg?v=43" alt="Tela de Bulário do EquiBR com dados de demonstração" loading="lazy"/></div></article><article class="lp-cartao"><p class="lp-area">Financeiro</p><h3>Saiba o que já entrou e o que falta</h3><ul><li>Faturado, recebido e em aberto</li><li>PDF do que está pendente</li><li>Resumo para o WhatsApp</li><li>Geral ou por propriedade</li></ul><div class="lp-recorte"><img src="tela-financeiro.jpg?v=43" alt="Tela de Financeiro do EquiBR com dados de demonstração" loading="lazy"/></div></article><article class="lp-cartao"><p class="lp-area">Agenda</p><h3>Visitas e documentos no mesmo lugar</h3><ul><li>Visitas com data e horário</li><li>Envio para o Google Agenda</li><li>Receitas e orçamentos em PDF</li><li>Protocolos salvos</li></ul><div class="lp-recorte"><img src="tela-agenda.jpg?v=43" alt="Tela de Agenda do EquiBR com dados de demonstração" loading="lazy"/></div></article></div>
 </div></section>
 
 <section class="lp-sec alt" id="lp-protocolo"><div class="lp-larg lp-duas">
   <div><h2>O atendimento reprodutivo na palma da mão</h2><p class="lp-intro">Registre o exame direto na propriedade, mesmo sem sinal.</p>
     <ul><li>Ovário esquerdo e ovário direito</li><li>Edema uterino na escala de 1 a 5</li><li>Medicações administradas e observações</li><li>Protocolo hormonal, indução e cobertura</li></ul></div>
-  <div class="lp-fone"><img src="tela-exame.jpg?v=38" alt="Tela do atendimento reprodutivo com ovários e edema uterino" loading="lazy"/></div>
+  <div class="lp-fone"><img src="tela-exame.jpg?v=43" alt="Tela do atendimento reprodutivo com ovários e edema uterino" loading="lazy"/></div>
 </div></section>
 
 <section class="lp-sec escura" id="lp-offline"><div class="lp-larg lp-duas">
   <div><h2>Sem sinal na propriedade?</h2><p>Continue atendendo. O registro fica no aparelho e segue para o servidor quando a conexão melhora.</p>
     <div class="lp-chave"><button type="button" class="ativa" id="lp-on" onclick="lpRede(true)">Com internet</button><button type="button" id="lp-off" onclick="lpRede(false)">Sem sinal</button></div>
     <p class="lp-estado" id="lp-estado" aria-live="polite">✅ Registro salvo e sincronizado.</p></div>
-  <figure class="lp-foto"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Camargue_suckling.JPG/960px-Camargue_suckling.JPG" alt="Égua branca amamentando o potro" loading="lazy" onerror="this.parentNode.style.display='none'"/></figure>
+  <figure class="lp-foto"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Marbach_Stute_f%C3%BChrt_Fohlen.jpg/960px-Marbach_Stute_f%C3%BChrt_Fohlen.jpg" alt="Égua branca caminhando com o potro" loading="lazy" onerror="this.parentNode.style.display='none'"/></figure>
 </div></section>
 
 <section class="lp-sec"><div class="lp-larg">
@@ -206,7 +212,7 @@
 </div></section>
 
 <section class="lp-sec alt" id="lp-preco"><div class="lp-larg lp-duas">
-  <figure class="lp-foto"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Grayson_Highlands_Ponies-27527-1.jpg/960px-Grayson_Highlands_Ponies-27527-1.jpg" alt="Égua e potro pastando" loading="lazy" onerror="this.parentNode.style.display='none'"/></figure>
+  <figure class="lp-tela"><img src="tela-computador.jpg?v=43" alt="EquiBR no computador com dados de demonstração" loading="lazy"/><figcaption>O mesmo EquiBR no computador</figcaption></figure>
   <div class="lp-preco"><h2>Teste grátis por 15 dias</h2><p><b style="font-size:40px">R$ 29,90</b> por mês, após o teste</p><ul><li>Todas as áreas do app</li><li>Celular e computador com a mesma conta</li><li>Funcionamento offline</li><li>Suporte por e-mail</li></ul>
     <button class="lp-btn cheio" onclick="abrirLogin('criar')">Começar meu teste</button><p><a onclick="abrirLogin('entrar')">Já tenho conta · Entrar</a></p></div>
 </div></section>
@@ -219,7 +225,7 @@
 <footer class="lp-rodape"><div class="lp-larg">
   <p><b>EquiBR</b> · Gestão de reprodução e clínica equina</p>
   <p><a href="mailto:equibrvet@gmail.com">equibrvet@gmail.com</a> · <a onclick="lpIr('lp-inicio')">Voltar ao topo ↑</a></p>
-  <p class="lp-credito">Telas com dados fictícios. Fotos: Wikimedia Commons, domínio público (TwoWings e Ken Thomas).</p>
+  <p class="lp-credito">Telas com dados fictícios. Fotos: Wikimedia Commons, licença CC0.</p>
 </div></footer>
 </div>
 
@@ -267,6 +273,7 @@
   <p class="saud-titulo" id="saud-titulo">Olá.</p>
   <input id="busca-geral" type="search" autocomplete="off" oninput="buscarGeral(this.value)" placeholder="🔎 Buscar animal ou propriedade"/>
   <div id="busca-resultados" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+  <button class="faixa-rep" onclick="irReproducao()"><i><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21.5h16M7 18h8M9.5 2.8l4 2-4.2 8.4-4-2zM11.6 3.9l.9-1.8M6.8 14.3l-.9 1.8M12.6 6.2c4 .6 6.4 3.4 6.4 6.6 0 2.400-1.400 4.300-3.500 5.2M11 18v3.500"/></svg></i><span><b>Reprodução</b><small id="ini-rep">Gestantes e taxas de prenhez</small></span><u aria-hidden="true">→</u></button>
   <div class="tiles">
     <button class="tile " onclick="irAtender()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a5 5 0 0 0 10 0V3"/><path d="M11 14v2a5 5 0 0 0 10 0v-2"/><circle cx="21" cy="12" r="2"/></svg><span>Atender</span></button>
     <button class="tile " onclick="irPropriedadesGerenciar()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg><span>Propriedades</span></button>
@@ -278,7 +285,7 @@
     <button class="tile " onclick="irServicos()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h6"/></svg><span>Serviços</span></button>
     <button class="tile" onclick="irProtocolos()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Protocolos</span></button>
     <button class="tile" onclick="irBulario()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M11.5 7v6M8.5 10h6"/></svg><span>Bulário</span></button>
-    <button class="tile destaque" onclick="irReproducao()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 1 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg><span>Reprodução</span></button>
+    <button class="tile " onclick="irFinanceiroMes()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M16 12.5h2.5M5 6l11-3 1 3"/></svg><span>Financeiro</span></button>
   </div>
   <div class="stats">
     <div class="stat"><small>Eventos hoje</small><strong id="count-eventos-hoje">0</strong></div>
@@ -2135,6 +2142,8 @@ function renderInicio(){
     aberto += emAberto(p.id).total;
   });
   document.getElementById("count-mes").textContent = moeda(doMes);
+  const gest = animais.filter(a=>a.gestante).length;
+  document.getElementById("ini-rep").textContent = gest ? gest+(gest===1?" gestante em acompanhamento":" gestantes em acompanhamento") : "Gestantes e taxas de prenhez";
   document.getElementById("count-aberto").textContent = moeda(aberto);
   document.getElementById("busca-geral").value = "";
   document.getElementById("busca-resultados").innerHTML = "";
@@ -6141,9 +6150,9 @@ async function excluirServico(){
 
 // ---------- Site de apresentação ----------
 function lpIr(id){ document.getElementById(id).scrollIntoView({behavior:"smooth", block:"start"}); }
-function lpAba(nome){
-  document.querySelectorAll(".lp-aba").forEach(b=>{ const a = b.dataset.aba===nome; b.classList.toggle("ativa",a); b.setAttribute("aria-selected",a); });
-  document.querySelectorAll(".lp-painel").forEach(p=>p.classList.toggle("ativa", p.dataset.painel===nome));
+function lpRolar(sentido){
+  const c = document.getElementById("lp-carrossel");
+  c.scrollBy({left: sentido * (c.firstElementChild.offsetWidth + 20), behavior:"smooth"});
 }
 function lpRede(online){
   document.getElementById("lp-on").classList.toggle("ativa", online);
