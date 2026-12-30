@@ -103,12 +103,6 @@
   @keyframes lpentra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   #view-apresentacao ul{padding:0;list-style:none;margin:20px 0 26px}#view-apresentacao li{padding:7px 0 7px 30px;position:relative}
   #view-apresentacao li::before{content:"✓";position:absolute;left:0;color:#1b7f4b;font-weight:800}
-  .lp-dias{display:flex;gap:10px;flex-wrap:wrap}.lp-dias button{padding:14px 24px;font-size:16px;font-weight:700}.lp-dias button.ativa{background:var(--fill-accent);color:#fff}
-  .lp-demo{background:#fff;border:2px solid var(--fill-accent);border-radius:22px;padding:28px;box-shadow:0 18px 40px rgba(15,52,96,.14)}
-  .lp-demo-rot{font-size:13px;font-weight:800;color:var(--fill-accent)}.lp-demo-dia{font-size:28px;font-weight:800;margin:6px 0 !important}.lp-demo-perg{margin:18px 0 8px !important;color:var(--text-secondary)}
-  .lp-simnao{display:flex;gap:12px}.lp-simnao button{flex:1;padding:16px;font-size:17px;font-weight:800}
-  #lp-sim{border-color:#1b7f4b;color:#1b7f4b}#lp-nao{border-color:#b3261e;color:#b3261e}#lp-sim.ativa{background:#1b7f4b;color:#fff}#lp-nao.ativa{background:#b3261e;color:#fff}
-  #lp-demo-res{min-height:26px;margin-top:14px;font-weight:600}
   .lp-chave{display:inline-flex;gap:6px;background:rgba(255,255,255,.14);padding:6px;border-radius:16px;margin:24px 0 14px}
   .lp-chave button{background:transparent;border:none;color:#fff;font-size:16px;font-weight:700;padding:12px 24px}.lp-chave button.ativa{background:#fff;color:var(--fill-accent)}
   .lp-estado{font-weight:700}
@@ -161,7 +155,7 @@
 <header class="lp-hero" id="lp-inicio"><div class="lp-larg lp-duas">
   <div>
     <p class="lp-selo">📶 Funciona online e offline</p>
-    <h1>A rotina da sua veterinária equina, do curral ao escritório</h1>
+    <h1>A Rotina da Clínica e Reprodução Equina, do haras ao escritório.</h1>
     <p class="lp-sub">Reprodução, clínica, sanidade, bulário e financeiro no mesmo lugar, no celular e no computador.</p>
     <div class="lp-acoes"><button class="lp-btn claro" onclick="abrirLogin('criar')">Testar grátis por 15 dias</button><button class="lp-btn contorno" onclick="lpIr('lp-func')">Ver funcionalidades</button></div>
     <div class="lp-numeros"><div><strong>1.400+</strong><span>fichas no bulário</span></div><div><strong>5</strong><span>áreas de trabalho</span></div><div><strong>PDF</strong><span>de cobranças, receitas e orçamentos</span></div></div>
@@ -194,12 +188,9 @@
 </div></section>
 
 <section class="lp-sec alt" id="lp-protocolo"><div class="lp-larg lp-duas">
-  <div><h2>Experimente: o protocolo não se perde</h2><p class="lp-intro">Clique nos dias e responda como faria na propriedade. É só uma demonstração, nada é salvo.</p>
-    <div class="lp-dias"><button type="button" onclick="lpDia(0)">Dia 1</button><button type="button" class="ativa" onclick="lpDia(1)">Dia 2</button><button type="button" onclick="lpDia(2)">Dia 3</button><button type="button" onclick="lpDia(3)">D0</button></div></div>
-  <div class="lp-demo"><p class="lp-demo-rot">🧬 PROTOCOLO EM ANDAMENTO · Égua Estrela</p><p class="lp-demo-dia" id="lp-demo-dia">Hoje é o 2º dia do protocolo</p><p id="lp-demo-med">Aplicar E2, 2 mL</p>
-    <p class="lp-demo-perg">Essa medicação foi aplicada?</p>
-    <div class="lp-simnao"><button type="button" id="lp-sim" onclick="lpResp(true)">✔ Sim</button><button type="button" id="lp-nao" onclick="lpResp(false)">✖ Não</button></div>
-    <p id="lp-demo-res" aria-live="polite"></p></div>
+  <div><h2>O atendimento reprodutivo na palma da mão</h2><p class="lp-intro">Registre o exame direto na propriedade, mesmo sem sinal.</p>
+    <ul><li>Ovário esquerdo e ovário direito</li><li>Edema uterino na escala de 1 a 5</li><li>Medicações administradas e observações</li><li>Protocolo hormonal, indução e cobertura</li></ul></div>
+  <div class="lp-fone"><img src="tela-exame.jpg" alt="Tela do atendimento reprodutivo com ovários e edema uterino" loading="lazy"/></div>
 </div></section>
 
 <section class="lp-sec escura" id="lp-offline"><div class="lp-larg lp-duas">
@@ -6151,19 +6142,6 @@ function lpIr(id){ document.getElementById(id).scrollIntoView({behavior:"smooth"
 function lpAba(nome){
   document.querySelectorAll(".lp-aba").forEach(b=>{ const a = b.dataset.aba===nome; b.classList.toggle("ativa",a); b.setAttribute("aria-selected",a); });
   document.querySelectorAll(".lp-painel").forEach(p=>p.classList.toggle("ativa", p.dataset.painel===nome));
-}
-const LP_DIAS = [["Hoje é o 1º dia do protocolo","Aplicar E2, 1 mL"],["Hoje é o 2º dia do protocolo","Aplicar E2, 2 mL"],["Hoje é o 3º dia do protocolo","Aplicar E2, 1 mL"],["Hoje é o D0","Aplicar progesterona (P4)"]];
-function lpDia(i){
-  document.getElementById("lp-demo-dia").textContent = LP_DIAS[i][0];
-  document.getElementById("lp-demo-med").textContent = LP_DIAS[i][1];
-  document.getElementById("lp-demo-res").textContent = "";
-  ["lp-sim","lp-nao"].forEach(x=>document.getElementById(x).classList.remove("ativa"));
-  document.querySelectorAll(".lp-dias button").forEach((b,n)=>b.classList.toggle("ativa", n===i));
-}
-function lpResp(sim){
-  document.getElementById("lp-sim").classList.toggle("ativa", sim);
-  document.getElementById("lp-nao").classList.toggle("ativa", !sim);
-  document.getElementById("lp-demo-res").textContent = sim ? "Registrado como aplicada." : "Marcada como não aplicada. Fica no histórico do protocolo.";
 }
 function lpRede(online){
   document.getElementById("lp-on").classList.toggle("ativa", online);
